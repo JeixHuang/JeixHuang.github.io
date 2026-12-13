@@ -1,0 +1,44 @@
+<article id="{work_id}" data-project="{slug}">
+  <div class="plates" id="road" role="group" aria-label="Route illustration">
+    <div class="intent"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9Q12 7 10 7H3m4-4L3 7l4 4"/><path opacity=".35" d="M12 12V9q0-2 2-2h7m-4-4 4 4-4 4"/></svg><span class="en">Choose a route</span><span class="zh">选择行驶路线</span></div>
+    <div class="diorama" aria-hidden="true">
+      <div class="terrain">
+        <div class="cut"></div>
+        <div class="map">
+    <img src="/assets/img/coast.webp" loading="lazy" alt="" width="1248" height="938">
+    <svg class="drive" viewBox="0 0 1448 1086" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <path id="sea" d="M723 1140L725 759C725 602 675 547 557 435S280 210 363 -65"/>
+        <path id="pine" d="M723 1140L725 759C725 606 760 585 851 488S1200 250 1520 236"/>
+        <linearGradient id="bodywork" x2="0" y2="1"><stop style="--enamel:#eaf0fe"/><stop offset=".28" style="--enamel:#fff"/><stop offset=".76" style="--enamel:#f5f3f2"/><stop offset="1" style="--enamel:#a5aabc"/></linearGradient>
+      </defs>
+      <use href="#sea" class="track sea"/><use href="#pine" class="track pine"/>
+      <path class="glow"/><path class="actual"/>
+      <g class="car" transform="translate(724 860) rotate(-90)">
+        <rect x="-31" y="-9" width="63" height="30" rx="8" fill="#090806" opacity=".46"/>
+        <path d="M-25 -14Q-34 -13 -34 -8L-34 8Q-34 13 -26 14L24 14Q33 14 34 7V-7Q33 -14 24 -14Z" fill="url(#bodywork)" stroke="#121721"/>
+        <rect x="11" y="-18" width="4" height="36" rx="2" fill="#ddd"/>
+        <path d="M-24 -9L-16 -11H14Q23 0 14 11H-16L-24 9Z" fill="#152437"/>
+        <rect x="-14" y="-9" width="21" height="18" rx="3" fill="white"/>
+        <path d="M-33 -11v6m0 9v7" stroke="#ff4510" stroke-width="4"/>
+        <path d="M32 8v-16" stroke="white" stroke-width="3"/>
+      </g>
+    </svg>
+        </div>
+        <canvas id="grove" width="1664" height="1200"></canvas>
+        <div class="waypoint coastPin"></div>
+        <div class="waypoint hillPin"></div>
+      </div>
+    </div>
+    <div class="routes" data-options>
+      <button id="coast" aria-pressed="true"><span class="en">Coast</span><span class="zh">沿海</span></button>
+      <button id="hills" aria-pressed="false"><span class="en">Hills</span><span class="zh">进山</span></button>
+    </div>
+  </div>
+  <div class="cap">
+    <h3><a href="{links[dial]}" target="_blank" rel="noopener noreferrer">DIAL</a><i class="series">Mind-Omni</i></h3>
+    <p class="en">{summary_en}</p>
+    <p class="zh">{summary_zh}</p>
+    <div class="ext"><a href="{links[dial]}" target="_blank" rel="noopener noreferrer"><span class="en">Paper</span><span class="zh">论文</span></a><a href="{links[project]}" target="_blank" rel="noopener noreferrer"><span class="en">Project</span><span class="zh">项目</span></a></div>
+  </div>
+</article>

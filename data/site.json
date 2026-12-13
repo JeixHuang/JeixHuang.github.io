@@ -2,8 +2,8 @@
   "site": {
     "title": "Victor Shea-Jay Huang",
     "url": "https://jeixhuang.github.io",
-    "description_en": "Victor Shea-Jay Huang is a first-year Ph.D. student at MMLab, CUHK, researching agents and physical AI, with a focus on world models.",
-    "description_zh": "Victor Shea-Jay Huang（黄希杰）是香港中文大学（CUHK）MMLab 一年级博士生，研究方向为智能体与物理智能（重点关注世界模型）。",
+    "description_en": "Victor Shea-Jay Huang is a PhD student at MMLab, The Chinese University of Hong Kong. Research on AI agents and Physical AI.",
+    "description_zh": "Victor Shea-Jay Huang 是香港中文大学 MMLab 的博士生，研究方向为 AI 智能体与 Physical AI。",
     "keywords": "xijie huang, Xijie Huang, Victor Shea-Jay Huang, Victor Shea Jay Huang, Victor Ché-Jay Huang, Victor Ché Jay Huang, Ché-Jay Huang, Victor Huang, Huang Xijie, Victor Shea Huang, Victor Ché Huang",
     "avatar": "/assets/img/avatar-aug-2026.jpg",
     "avatar_width": 800,
@@ -15,8 +15,8 @@
   "profile": {
     "name": "Victor Shea-Jay Huang",
     "handle": "@Xijie358",
-    "role_en": "Year-1 Ph.D. student",
-    "role_zh": "一年级博士生",
+    "role_en": "PhD student",
+    "role_zh": "博士生",
     "subaffiliation": "MMLab",
     "subaffiliation_full": "Multimedia Laboratory (MMLab)",
     "subaffiliation_link": "https://mmlab.ie.cuhk.edu.hk/",
@@ -25,8 +25,8 @@
     "affiliation_full_zh": "香港中文大学（CUHK）",
     "affiliation_link": "https://www.cuhk.edu.hk/",
     "email": "jeix782@gmail.com",
-    "about_html_en": "I am a first-year Ph.D. student at <a href=\"https://mmlab.ie.cuhk.edu.hk/\">MMLab</a>, <a href=\"https://www.cuhk.edu.hk/\">The Chinese University of Hong Kong (CUHK)</a>, after receiving my B.E. degree in 2026.",
-    "about_html_zh": "我于 2026 年获得工学学士学位，现为<a href=\"https://www.cuhk.edu.hk/\">香港中文大学（CUHK）</a><a href=\"https://mmlab.ie.cuhk.edu.hk/\">MMLab</a> 的一年级博士生。",
+    "about_html_en": "I’m a PhD student at <a href=\"https://mmlab.ie.cuhk.edu.hk/\" target=\"_blank\" rel=\"noopener noreferrer\">MMLab</a>, <a href=\"https://www.cuhk.edu.hk/\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"The Chinese University of Hong Kong\">CUHK</a>, studying <em>AI agents</em> and <em>Physical AI</em>.",
+    "about_html_zh": "我在<a href=\"https://www.cuhk.edu.hk/\" target=\"_blank\" rel=\"noopener noreferrer\">香港中文大学</a> <a href=\"https://mmlab.ie.cuhk.edu.hk/\" target=\"_blank\" rel=\"noopener noreferrer\">MMLab</a> 读博。<br>我研究 <em>AI 智能体</em>和 <em>Physical AI</em>。",
     "links": [
       {
         "id": "scholar",
@@ -55,78 +55,98 @@
       }
     ]
   },
-  "research": [
-    {
-      "id": "agents",
-      "title_en": "Agents",
-      "title_zh": "智能体",
-      "scope_en": "Reasoning and planning, reinforcement learning, memory and tool use, data and training, inference systems, and evaluation. Toward self-improving agents.",
-      "scope_zh": "推理与规划、强化学习、记忆与工具使用、数据与训练、推理系统和评估。面向持续自我改进的智能体。"
-    },
-    {
-      "id": "physical-ai",
-      "title_en": "Physical AI & World Models",
-      "title_zh": "物理智能与世界模型",
-      "scope_en": "Multimodal representations, generative and action-conditioned world models, simulation, embodied learning, planning, and control. Toward general-purpose physical intelligence.",
-      "scope_zh": "多模态表征、生成式与动作条件世界模型、模拟、具身学习、规划与控制。面向通用物理智能。"
-    }
-  ],
+  "research": {
+    "html_en": "I work on <span class=\"pair\">agent data and training,</span> <span class=\"pair\"><button class=\"term\" data-do=\"ascii\">visual coding</button>,</span> <span class=\"pair\"><button class=\"term\" data-do=\"cursor\">computer-use agents</button>,</span> and <span class=\"pair\"><a class=\"term\" href=\"#robot\">robot-use agents</a>.</span>",
+    "html_zh": "我关注智能体的数据与训练、<span class=\"pair\"><button class=\"term\" data-do=\"ascii\">Visual Coding</button>、</span><button class=\"term\" data-do=\"cursor\">Computer Use Agent</button> 和 <span class=\"pair\"><a class=\"term\" href=\"#robot\">Robot Use Agent</a>。</span>"
+  },
   "news": [
     {
       "month": "2026-10",
-      "year": 2026,
-      "date_en": "Oct 2026",
-      "date_zh": "2026 年 10 月",
-      "html_en": "Released <a href=\"https://arxiv.org/abs/2610.32196\">SWE-Shift</a>, a benchmark for coding agents in evolving workspaces (<a href=\"https://github.com/JeixHuang/SWE-Shift\">Code</a>).",
-      "html_zh": "发布 <a href=\"https://arxiv.org/abs/2610.32196\">SWE-Shift</a>，面向持续变化工作环境的 Coding Agent 评测基准（<a href=\"https://github.com/JeixHuang/SWE-Shift\">代码</a>）。"
+      "html_en": "Released <strong>SWE-Shift</strong>",
+      "html_zh": "发布 <strong>SWE-Shift</strong>",
+      "references": [
+        {
+          "url": "https://arxiv.org/abs/2610.32196",
+          "title": "SWE-Shift: Evaluating Coding Agents in Evolving Workspaces"
+        },
+        {
+          "url": "https://github.com/JeixHuang/SWE-Shift",
+          "title": "Benchmark code",
+          "title_zh": "评测代码"
+        }
+      ]
     },
     {
       "month": "2026-09",
-      "year": 2026,
-      "date_en": "Sep 2026",
-      "date_zh": "2026 年 9 月",
-      "html_en": "<a href=\"https://openreview.net/forum?id=gbYg6VGblU#discussion\">Reward Is Not a Universal Interface for Generative Reinforcement Learning</a> was accepted to <strong>NeurIPS 2026</strong>.",
-      "html_zh": "<a href=\"https://openreview.net/forum?id=gbYg6VGblU#discussion\">Reward Is Not a Universal Interface for Generative Reinforcement Learning</a> 被 <strong>NeurIPS 2026</strong> 接收。"
+      "html_en": "<u>1 paper</u> accepted at <strong>NeurIPS 2026</strong>",
+      "html_zh": "<strong>NeurIPS 2026</strong> 录用 <u>1 篇论文</u>",
+      "references": [
+        {
+          "url": "https://openreview.net/forum?id=gbYg6VGblU",
+          "title": "Reward Is Not a Universal Interface for Generative Reinforcement Learning"
+        }
+      ]
     },
     {
       "month": "2026-05",
-      "year": 2026,
-      "date_en": "May 2026",
-      "date_zh": "2026 年 5 月",
-      "html_en": "Released <a href=\"https://mind-omni.github.io/\">Mind-Omni</a> and <a href=\"https://arxiv.org/abs/2605.12625\">DIAL</a> on Physical AI, VLA, and intent-conditioned planning.",
-      "html_zh": "发布面向物理智能、VLA 与意图条件规划的 <a href=\"https://mind-omni.github.io/\">Mind-Omni</a> 与 <a href=\"https://arxiv.org/abs/2605.12625\">DIAL</a>。"
+      "html_en": "Released <strong>Mind-Omni</strong> and <strong>DIAL</strong>",
+      "html_zh": "发布 <strong>Mind-Omni</strong> 与 <strong>DIAL</strong>",
+      "references": [
+        {
+          "url": "https://arxiv.org/abs/2605.12625",
+          "title": "Driving Intents Amplify Planning-Oriented Reinforcement Learning"
+        },
+        {
+          "url": "https://mind-omni.github.io/",
+          "title": "Mind-Omni project",
+          "title_zh": "Mind-Omni 项目主页"
+        }
+      ]
     },
     {
       "month": "2026-03",
-      "year": 2026,
-      "date_en": "Mar 2026",
-      "date_zh": "2026 年 3 月",
-      "html_en": "<a href=\"https://ojs.aaai.org/index.php/AAAI/article/view/37006\">TIDE</a> was published in the <strong>AAAI 2026</strong> proceedings.",
-      "html_zh": "<a href=\"https://ojs.aaai.org/index.php/AAAI/article/view/37006\">TIDE</a> 发表于 <strong>AAAI 2026</strong> 论文集。"
+      "html_en": "<u>1 paper</u> published in <strong>AAAI 2026</strong>",
+      "html_zh": "<strong>AAAI 2026</strong> 论文集刊登 <u>1 篇论文</u>",
+      "references": [
+        {
+          "url": "https://ojs.aaai.org/index.php/AAAI/article/view/37006",
+          "title": "TIDE: Temporal-Aware Sparse Autoencoders for Interpretable Diffusion Transformers in Image Generation"
+        }
+      ]
     },
     {
       "month": "2026-01",
-      "year": 2026,
-      "date_en": "Jan 2026",
-      "date_zh": "2026 年 1 月",
-      "html_en": "Launched this <a href=\"/blog/why-the-blog/\">Blog</a> for research notes, open-source experiments, and technical ideas.",
-      "html_zh": "启动个人 <a href=\"/blog/why-the-blog/\">Blog</a>，记录研究笔记、开源实验与技术思考。"
+      "html_en": "Started my research blog",
+      "html_zh": "开始写研究博客",
+      "url": "/blog/why-the-blog/"
     },
     {
       "month": "2025-07",
-      "year": 2025,
-      "date_en": "Jul 2025",
-      "date_zh": "2025 年 7 月",
-      "html_en": "Presented <a href=\"https://icml.cc/virtual/2025/50654\">BlackDAN</a> at the <strong>ICML 2025</strong> New In ML workshop.",
-      "html_zh": "在 <strong>ICML 2025</strong> New In ML Workshop 展示 <a href=\"https://icml.cc/virtual/2025/50654\">BlackDAN</a>。"
+      "html_en": "<u>1 paper</u> presented at the <strong>ICML 2025</strong> New in ML workshop",
+      "html_zh": "在 <strong>ICML 2025</strong> New in ML 研讨会展示 <u>1 篇论文</u>",
+      "references": [
+        {
+          "url": "https://icml.cc/virtual/2025/50654",
+          "title": "BlackDAN: A Black-Box Multi-Objective Approach for Effective and Contextual Jailbreaking of Large Language Models"
+        }
+      ]
     },
     {
       "month": "2025-04",
-      "year": 2025,
-      "date_en": "Apr 2025",
-      "date_zh": "2025 年 4 月",
-      "html_en": "<a href=\"https://ojs.aaai.org/index.php/AAAI/article/view/32396\">Medical MLLM Is Vulnerable</a> was published in the <strong>AAAI 2025</strong> proceedings, and co-released <a href=\"https://github.com/Alpha-VLLM/Lumina-mGPT-2.0\">Lumina-mGPT 2.0</a>.",
-      "html_zh": "<a href=\"https://ojs.aaai.org/index.php/AAAI/article/view/32396\">Medical MLLM Is Vulnerable</a> 发表于 <strong>AAAI 2025</strong> 论文集，并共同发布 <a href=\"https://github.com/Alpha-VLLM/Lumina-mGPT-2.0\">Lumina-mGPT 2.0</a>。"
+      "html_en": "<u>1 paper</u> published in <strong>AAAI 2025</strong>",
+      "html_zh": "<strong>AAAI 2025</strong> 论文集刊登 <u>1 篇论文</u>",
+      "references": [
+        {
+          "url": "https://ojs.aaai.org/index.php/AAAI/article/view/32396",
+          "title": "Medical MLLM Is Vulnerable: Cross-Modality Jailbreak and Mismatched Attacks on Medical Multimodal Large Language Models"
+        }
+      ]
+    },
+    {
+      "month": "2025-04",
+      "html_en": "Co-released <strong>Lumina-mGPT 2.0</strong>",
+      "html_zh": "共同发布 <strong>Lumina-mGPT 2.0</strong>",
+      "url": "https://github.com/Alpha-VLLM/Lumina-mGPT-2.0"
     }
   ],
   "projects": [
@@ -154,7 +174,12 @@
           "label_zh": "网站",
           "url": "https://kairunwen.github.io/Awesome-Robot-Use-Agent/"
         }
-      ]
+      ],
+      "home": {
+        "id": "robot",
+        "en": "How do agents use robots as tools? A collection of papers, code & demos.",
+        "zh": "智能体如何把机器人当作工具？这里收集了相关论文、代码和演示。"
+      }
     },
     {
       "slug": "swe-shift",
@@ -186,8 +211,49 @@
           "label_en": "Code",
           "label_zh": "代码",
           "url": "https://github.com/JeixHuang/SWE-Shift"
+        },
+        {
+          "label_en": "Results",
+          "label_zh": "实验结果",
+          "url": "https://arxiv.org/html/2610.32196v1#S4.T2"
         }
-      ]
+      ],
+      "home": {
+        "id": "swe",
+        "en": "Mid-task changes lowered success rates for all 17 coding agents.",
+        "zh": "工作区在任务中途发生变化时，受测的 17 个编程智能体成功率均下降。"
+      }
+    },
+    {
+      "slug": "mindrl",
+      "title": "MindRL",
+      "date": "2026-09",
+      "featured": true,
+      "image": "/assets/projects/mindrl-poster.png",
+      "image_width": 1800,
+      "image_height": 1080,
+      "image_alt": "MindRL research poster on reward interfaces for generative reinforcement learning",
+      "summary_en": "MindRL adapts how a shared reward updates autoregressive, parallel and continuous-flow policies.",
+      "summary_zh": "MindRL 根据策略的生成方式调整学习方法，让同一个奖励信号适用于自回归、并行和连续流策略。",
+      "primary_url": "https://openreview.net/forum?id=gbYg6VGblU",
+      "tags": ["Reinforcement Learning", "Generative Models", "NeurIPS 2026"],
+      "links": [
+        {
+          "label_en": "OpenReview",
+          "label_zh": "OpenReview",
+          "url": "https://openreview.net/forum?id=gbYg6VGblU"
+        },
+        {
+          "label_en": "Poster",
+          "label_zh": "海报",
+          "url": "/assets/projects/mindrl-poster.png"
+        }
+      ],
+      "home": {
+        "id": "mindrl",
+        "en": "MindRL turns one reward into distinct updates for different policies.",
+        "zh": "同一个奖励，不同的学习方式。MindRL 为各类生成策略选择并调节更新方法。"
+      }
     },
     {
       "slug": "mind-omni",
@@ -207,14 +273,24 @@
           "label_en": "Project",
           "label_zh": "项目",
           "url": "https://mind-omni.github.io/"
+        },
+        {
+          "label_en": "DIAL",
+          "label_zh": "DIAL 论文",
+          "url": "https://arxiv.org/abs/2605.12625"
         }
-      ]
+      ],
+      "home": {
+        "id": "dial",
+        "en": "At the same junction, different driving intentions lead to different plans.",
+        "zh": "同一个路口，驾驶意图不同，规划器也应能给出不同的路线。"
+      }
     },
     {
       "slug": "lumina-mgpt-2-0",
       "title": "Lumina-mGPT 2.0",
       "date": "2025-04-03",
-      "featured": true,
+      "featured": false,
       "image": "/assets/projects/lumina-mgpt-2-architecture.png",
       "image_width": 2990,
       "image_height": 1296,

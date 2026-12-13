@@ -190,24 +190,6 @@ html[data-theme="dark"] .art-pal-slate {
   --a-ink: #E4EDF5; --a-grid: rgba(156, 199, 230, 0.15);
 }
 
-/* ---------- Native Cross-Document Smooth View Transition ---------- */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-  }
-}
-
 /* ---------- Top Feathered Ambient Lightfield & Particle Layer ---------- */
 .ambient-stage {
   position: absolute;

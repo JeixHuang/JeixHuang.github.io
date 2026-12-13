@@ -25,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = REPO_ROOT / "data" / "site.json"
 ASSETS_DIR = REPO_ROOT / "assets"
 POSTS_DIR = REPO_ROOT / "content" / "posts"
+HOME_DIR = REPO_ROOT / "templates" / "home"
 SHOWCASE_DIR = REPO_ROOT / "templates" / "post-starter"
 
 
@@ -1342,14 +1343,39 @@ def load_post(post_dir: Path, url_prefix: str = "/blog") -> Optional[Dict[str, A
 # ---------------------------------------------------------------------------
 # HTML Template Renderers
 # ---------------------------------------------------------------------------
+def home_assets() -> str:
+    """Load only the homepage styles, local fonts and ordered illustration scripts."""
+    fonts = ("newsreader-latin-standard-normal", "newsreader-latin-standard-italic", "dm-sans-latin-wght-normal")
+    scripts = ("main", "luma", "anatomy", "flight", "coast", "studio", "agent", "mindrl", "gallery")
+    tags = ['<meta name="theme-color" content="#fbfaf7">']
+    for font in fonts:
+        tags.append(f'<link rel="preload" href="/assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>')
+    version = file_hash(ASSETS_DIR / "css/home.css")
+    tags.append(f'<link rel="stylesheet" href="/assets/css/home.css?v={version}">')
+    for name in scripts:
+        path = f"js/home/{name}.js"
+        tags.append(f'<script defer src="/assets/{path}?v={file_hash(ASSETS_DIR / path)}"></script>')
+    tags.append("""<noscript>
+  <style>
+    .player,.settings,.plates,.paging,#medium,.print,.blueprint{display:none}
+    .stage,.term:is(button){pointer-events:none}
+    .studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));max-width:none}
+    .studies .cap{border-top:1px solid var(--line)}
+    .sectionHead .more{margin-left:auto}
+  </style>
+</noscript>""")
+    return "\n    ".join(tags)
+
+
 def render_head(
     data: Dict[str, Any],
     *,
     page_title: str,
     description: str,
     canonical_path: str,
-    css_ver: str,
-    js_ver: str,
+    css_ver: str = "",
+    js_ver: str = "",
+    page_assets: Optional[str] = None,
     og_type: str = "website",
     og_image_path: Optional[str] = None,
     include_math: bool = False,
@@ -1359,6 +1385,13 @@ def render_head(
     canonical_url = base_url + canonical_path
     img_path = og_image_path or site["avatar"]
     og_image_abs = img_path if img_path.startswith(("http://", "https://")) else base_url + img_path
+
+    if page_assets is None:
+        page_assets = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="/assets/css/site.css?v={css_ver}">
+    <script src="/assets/js/site.js?v={js_ver}" defer></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">"""
 
     katex_block = ""
     if include_math:
@@ -1376,6 +1409,11 @@ def render_head(
     <meta name="description" content="{esc(description)}">
     <meta name="keywords" content="{esc(site['keywords'])}">
     <meta name="color-scheme" content="light dark">
+    <style>
+      @view-transition {{ navigation: auto; }}
+      ::view-transition-old(root), ::view-transition-new(root) {{ animation-duration: 180ms; animation-timing-function: ease; }}
+      html[data-motion="reduced"]::view-transition-old(root), html[data-motion="reduced"]::view-transition-new(root) {{ animation: none; }}
+    </style>
     <meta property="og:type" content="{esc(og_type)}">
     <meta property="og:title" content="{esc(page_title)}">
     <meta property="og:url" content="{esc(canonical_url)}">
@@ -1394,28 +1432,27 @@ def render_head(
         var root = document.documentElement;
         var theme = "light";
         var locale = "en";
-        var motion = "active";
+        var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var motion = prefersReduced ? "reduced" : "active";
         try {{
           var savedTheme = localStorage.getItem("jeix-theme-choice");
           if (savedTheme === "dark" || savedTheme === "light") theme = savedTheme;
           var savedLocale = localStorage.getItem("jeix-locale");
           if (savedLocale === "zh" || savedLocale === "en") locale = savedLocale;
           var savedMotion = localStorage.getItem("jeix-motion");
-          var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (savedMotion === "off" || (!savedMotion && prefersReduced)) motion = "reduced";
+          if (savedMotion === "off") motion = "reduced";
+          if (savedMotion === "on") motion = "active";
         }} catch (e) {{}}
         root.dataset.theme = theme;
         root.dataset.locale = locale;
         root.dataset.motion = motion;
         root.lang = locale === "zh" ? "zh-CN" : "en-US";
         root.style.colorScheme = theme;
+        root.dataset.tone = theme === "dark" ? "ink" : "paper";
+        root.toggleAttribute("data-still", motion === "reduced");
       }})();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?v={css_ver}">
-    <script src="/assets/js/site.js?v={js_ver}" defer></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">{katex_block}
+    {page_assets}{katex_block}
   </head>"""
 
 
@@ -1563,147 +1600,102 @@ def render_post_card(post: Dict[str, Any], *, heading_tag: str = "h2") -> str:
         </article>"""
 
 
-def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]], css_ver: str, js_ver: str) -> str:
-    p = data["profile"]
-    site = data["site"]
-
-    # Research cards
-    research_cards = []
-    for area in data["research"]:
-        mark = ICONS.get(area["id"], "")
-        research_cards.append(f"""          <article class="research-card">
-            <div class="research-card-head">
-              <h3><span data-lang="en">{esc(area['title_en'])}</span><span data-lang="zh">{esc(area['title_zh'])}</span></h3>
-              {mark}
-            </div>
-            <p><span data-lang="en">{esc(area['scope_en'])}</span><span data-lang="zh">{esc(area['scope_zh'])}</span></p>
-          </article>""")
-
-    # Scrollable News items (sorted newest first, with subtle divider on year break)
-    news_items_sorted = sorted(data["news"], key=lambda x: x["month"], reverse=True)
-    news_rows = []
-    prev_year = None
-    for item in news_items_sorted:
-        yr = item.get("year")
-        yr_break = ' data-year-break="true"' if prev_year is not None and yr != prev_year else ""
-        prev_year = yr
-        news_rows.append(f"""            <li class="news-item"{yr_break}>
-              <time class="news-date" datetime="{esc(item['month'])}"><span data-lang="en">{esc(item['date_en'])}</span><span data-lang="zh">{esc(item['date_zh'])}</span></time>
-              <div class="news-copy">
-                <span data-lang="en">{item['html_en']}</span>
-                <span data-lang="zh">{item['html_zh']}</span>
-              </div>
-            </li>""")
-
-    # Recent writing (up to 3 in compact 3-column gallery grid)
-    recent_posts_html = "\n".join(render_post_card(post, heading_tag="h3") for post in posts[:3])
-
-    # Selected projects (4 featured)
-    featured_projects = [proj for proj in data["projects"] if proj.get("featured")][:4]
-    mini_cards = []
-    for proj in featured_projects:
-        is_video = bool(proj.get("video_url"))
-        thumb_cls = "mini-project-thumb is-video" if is_video else "mini-project-thumb"
-        badge = '<span class="video-badge">▶ Video</span>' if is_video else ""
-        res_links = "".join(
-            f'<a class="resource-link" href="{esc(lk["url"])}" target="_blank" rel="noopener noreferrer">'
-            f'<span data-lang="en">{esc(lk["label_en"])}</span>'
-            f'<span data-lang="zh">{esc(lk["label_zh"])}</span>'
-            f' <span aria-hidden="true">↗</span></a>'
-            for lk in proj["links"][:3]
+def render_news(items: List[Dict[str, Any]]) -> str:
+    """Keep announcements readable without JS. Each paper opens in its own link."""
+    rows = []
+    previous = None
+    arrow = '<svg class="icon" aria-hidden="true"><use href="#out"/></svg>'
+    chevron = '<svg class="icon" aria-hidden="true"><use href="#down"/></svg>'
+    for item in sorted(items, key=lambda entry: entry["month"], reverse=True):
+        date = dt.date.fromisoformat(item["month"] + "-01")
+        year_break = " new-year" if previous and date.year != previous else ""
+        previous = date.year
+        label = (
+            f'<time datetime="{date:%Y-%m}"><span class="en">{date:%b %Y}</span>'
+            f'<span class="zh">{date:%Y.%m}</span></time>'
+            f'<span><span class="en">{item["html_en"]}</span>'
+            f'<span class="zh">{item["html_zh"]}</span></span>'
         )
-        mini_cards.append(f"""          <article class="mini-project-card">
-            <a class="{thumb_cls}" href="{esc(proj['primary_url'])}" target="_blank" rel="noopener noreferrer" aria-label="{esc(proj['title'])}">
-              <img src="{esc(proj['image'])}" alt="{esc(proj['image_alt'])}" width="{proj['image_width']}" height="{proj['image_height']}" loading="lazy">
-              {badge}
-            </a>
-            <div class="mini-project-body">
-              <h3><a href="{esc(proj['primary_url'])}" target="_blank" rel="noopener noreferrer">{esc(proj['title'])}</a></h3>
-              <p><span data-lang="en">{esc(proj['summary_en'])}</span><span data-lang="zh">{esc(proj['summary_zh'])}</span></p>
-              <div class="resource-links">{res_links}</div>
-            </div>
-          </article>""")
+        if item.get("references"):
+            links = []
+            for ref in item["references"]:
+                title = esc(ref["title"])
+                if ref.get("title_zh"):
+                    title = f'<span class="en">{title}</span><span class="zh">{esc(ref["title_zh"])}</span>'
+                links.append(
+                    f'<a href="{esc(ref["url"])}" target="_blank" rel="noopener noreferrer">{title} {arrow}</a>'
+                )
+            body = (
+                f'<details><summary>{label}{chevron}</summary>'
+                f'<div class="references"><div>{"".join(links)}</div></div></details>'
+            )
+        else:
+            body = f'<a href="{esc(item["url"])}" target="_blank" rel="noopener noreferrer">{label} {arrow}</a>'
+        rows.append(f'<li class="note news-item{year_break}">{body}</li>')
+    return "\n".join(rows)
 
+
+def render_study(project: Dict[str, Any]) -> str:
+    """Illustrations own their controls, the archive owns the resource URLs."""
+    home = project["home"]
+    template = HOME_DIR / (home["id"] + ".html")
+    return template.read_text(encoding="utf-8").format(
+        slug=esc(project["slug"]),
+        work_id=esc(home["id"]),
+        links={link["label_en"].lower(): esc(link["url"]) for link in project["links"]},
+        video=esc(project.get("video_url")),
+        summary_en=esc(home["en"]),
+        summary_zh=esc(home["zh"]),
+    )
+
+
+def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
+    profile = data["profile"]
+    site = data["site"]
     head = render_head(
         data,
-        page_title=site["title"],
+        page_title=f"{site['title']} · {profile['subaffiliation']}, {profile['affiliation']}",
         description=site["description_en"],
         canonical_path="/",
-        css_ver=css_ver,
-        js_ver=js_ver,
+        page_assets=home_assets(),
     )
-    nav = render_nav(data, "about")
-    rail = render_profile_rail(data)
-    footer = render_footer(data)
-    news_count = len(news_items_sorted)
-    proj_count = len(data["projects"])
 
-    return f"""{head}
-  <body>
-{nav}
-    <main class="page-shell" id="content">
-{rail}
-      <div class="content-column">
-        <section class="home-section" id="about-me" aria-labelledby="about-heading">
-          <h1 class="page-title" id="about-heading"><span data-lang="en">About</span><span data-lang="zh">关于</span></h1>
-          <p class="about-bio">
-            <span data-lang="en">{p['about_html_en']}</span>
-            <span data-lang="zh">{p['about_html_zh']}</span>
-          </p>
-        </section>
+    socials = []
+    for link in profile["links"]:
+        key = link["id"]
+        label = {"scholar": "Scholar", "x": "X"}.get(key, esc(link["label"]))
+        if key == "email":
+            label = '<span class="en">Email</span><span class="zh">邮箱</span>'
+        external = ' target="_blank" rel="noopener noreferrer"' if key != "email" else ""
+        socials.append(
+            f'<a href="{esc(link["url"])}"{external} title="{esc(link["label"])}">'
+            f'{ICONS[key]}<span>{label}</span></a>'
+        )
 
-        <section class="home-section" id="research" aria-labelledby="research-heading">
-          <div class="section-head">
-            <h2 id="research-heading"><span data-lang="en">Research</span><span data-lang="zh">研究方向</span></h2>
-          </div>
-          <div class="research-grid">
-{chr(10).join(research_cards)}
-          </div>
-        </section>
+    works = [render_study(project) for project in data["projects"] if project.get("featured")]
+    latest = posts[0] if posts else {}
+    name = esc(profile["name"])
+    parts = name.split()
+    if len(parts) > 2:
+        parts[1:-1] = [f'<i>{" ".join(parts[1:-1])}</i>']
+    body = (HOME_DIR / "index.html").read_text(encoding="utf-8").format(
+        name=name,
+        display_name=" ".join(parts),
+        email=esc(profile["email"]),
+        lead_en=profile["about_html_en"],
+        lead_zh=profile["about_html_zh"],
+        topics_en=data["research"]["html_en"],
+        topics_zh=data["research"]["html_zh"],
+        socials="\n".join(socials),
+        works="\n".join(works),
+        post_url=esc(latest.get("permalink", "/blog/")),
+        post_title=esc(latest.get("title", "Blog")),
+        post_en=esc(latest.get("summary")),
+        post_zh=esc(latest.get("summary_zh") or latest.get("summary")),
+        news=render_news(data["news"]),
+    )
+    return head + "\n" + body
 
-        <section class="home-section" id="news" aria-labelledby="news-heading">
-          <div class="section-head">
-            <h2 id="news-heading"><span data-lang="en">News</span><span data-lang="zh">动态</span></h2>
-            <span class="section-meta"><span data-lang="en">{news_count} updates · scroll ↕</span><span data-lang="zh">{news_count} 条动态 · 可滚动 ↕</span></span>
-          </div>
-          <div class="news-box has-more-bottom">
-            <div class="news-scroll" tabindex="0" aria-label="Scrollable news timeline">
-              <ul class="news-list">
-{chr(10).join(news_rows)}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section class="home-section" id="writing" aria-labelledby="writing-heading">
-          <div class="section-head">
-            <h2 id="writing-heading"><span data-lang="en">Recent Writing</span><span data-lang="zh">近期写作</span></h2>
-            <a class="section-link" href="/blog/"><span data-lang="en">All posts →</span><span data-lang="zh">全部文章 →</span></a>
-          </div>
-          <div class="writing-grid">
-{recent_posts_html}
-          </div>
-          <p class="writing-note">
-            <span data-lang="en">Blog brings together essays, research notes, and open-source experiments in one place.</span>
-            <span data-lang="zh">Blog 统一承载研究笔记、开源实验与交互式技术记录。</span>
-          </p>
-        </section>
-
-        <section class="home-section" id="selected-projects" aria-labelledby="projects-heading">
-          <div class="section-head">
-            <h2 id="projects-heading"><span data-lang="en">Selected Projects</span><span data-lang="zh">精选项目</span></h2>
-            <a class="section-link" href="/projects/"><span data-lang="en">All {proj_count} projects →</span><span data-lang="zh">全部 {proj_count} 个项目 →</span></a>
-          </div>
-          <div class="selected-projects-grid">
-{chr(10).join(mini_cards)}
-          </div>
-        </section>
-{footer}
-      </div>
-    </main>
-  </body>
-</html>
-"""
 
 
 def render_projects_page(data: Dict[str, Any], css_ver: str, js_ver: str) -> str:
@@ -2230,7 +2222,7 @@ def build(out_dir: Path, with_showcase: bool = False) -> None:
     posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
 
     # 3. Render primary pages
-    write_text(out_dir / "index.html", render_homepage(data, posts, css_ver, js_ver))
+    write_text(out_dir / "index.html", render_homepage(data, posts))
     write_text(out_dir / "projects" / "index.html", render_projects_page(data, css_ver, js_ver))
     write_text(out_dir / "blog" / "index.html", render_blog_index(data, posts, css_ver, js_ver))
     write_text(out_dir / "404.html", render_404_page(data, css_ver, js_ver))

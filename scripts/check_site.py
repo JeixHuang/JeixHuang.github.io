@@ -2,7 +2,7 @@
 """Automated quality gate for the built JeixHuang.github.io static site.
 
 Verifies links, anchors, duplicate DOM IDs, dynamic data parity with data/site.json,
-scrollable News, SWE-Shift video, SEO/favicon hygiene, XML/JSON feeds, and strict
+illustrated studies, expandable News, SWE-Shift video, SEO/favicon hygiene, XML/JSON feeds, and strict
 dynamic draft/showcase exclusion.
 """
 from __future__ import annotations
@@ -108,6 +108,8 @@ class PageInspector(HTMLParser):
         self.refs: List[str] = []
         self.classes: List[str] = []
         self.h1_count: int = 0
+        self.summaries: int = 0
+        self.featured: List[str] = []
         self.videos: List[Dict[str, str]] = []
         self.icons: List[Dict[str, str]] = []
         self.meta_images: List[Tuple[str, str]] = []
@@ -125,6 +127,10 @@ class PageInspector(HTMLParser):
             self.classes.extend(attr_map["class"].split())
         if tag == "h1":
             self.h1_count += 1
+        elif tag == "summary":
+            self.summaries += 1
+        elif tag == "article" and "data-project" in attr_map:
+            self.featured.append(attr_map["data-project"])
         elif tag == "video":
             self.videos.append(attr_map)
         elif tag == "link" and "icon" in attr_map.get("rel", "").split():
@@ -203,23 +209,37 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             continue
         if page.h1_count != 1:
             errors.append(f"{route}: expected exactly 1 <h1>, found {page.h1_count}")
-        if "profile-rail" not in page.classes:
-            errors.append(f"{route}: missing .profile-rail")
+        profile_class = "biography" if route == "index.html" else "profile-rail"
+        if profile_class not in page.classes:
+            errors.append(f"{route}: missing .{profile_class}")
         if not any(ic.get("type") == "image/jpeg" for ic in page.icons):
             errors.append(f'{route}: favicon must specify type="image/jpeg"')
         for key, val in page.meta_images:
             if not val.startswith(f"{HOST}/"):
                 errors.append(f"{route}: {key} must be an absolute URL ({val})")
 
-    # 3. Homepage invariants (#about-me, #research, #news, .news-scroll, dynamic News count)
+    # 3. Illustrated homepage, existing deep links and bilingual news disclosures
     home = pages.get(root / "index.html")
     if home:
-        required_ids = {"about-me", "research", "news", "writing", "selected-projects"}
+        required_ids = {
+            "about-me", "research", "news", "writing", "selected-projects", "work", "studies",
+            "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand", "ink",
+            "arm", "key", "landscape", "rewardPlane", "posterDialog", "road",
+        }
         missing_ids = required_ids - home.ids
         if missing_ids:
             errors.append(f"index.html: missing sections {sorted(missing_ids)}")
-        if "news-scroll" not in home.classes:
-            errors.append("index.html: missing .news-scroll scrollable News container")
+        featured = [p["slug"] for p in site_data["projects"] if p.get("featured")]
+        if home.featured != featured or home.classes.count("plates") != len(featured):
+            errors.append(f"index.html: expected one illustration per featured project in order {featured}")
+        expected_panels = sum(bool(item.get("references")) for item in site_data["news"])
+        if home.summaries != expected_panels or home.classes.count("references") != expected_panels:
+            errors.append(f"index.html: expected {expected_panels} expandable news items")
+        for item in site_data["news"]:
+            targets = [ref["url"] for ref in item.get("references", [])] or [item["url"]]
+            for url in targets:
+                if url not in home.refs:
+                    errors.append(f"index.html: missing news link {url}")
         actual_news = home.classes.count("news-item")
         if actual_news != expected_news:
             errors.append(f"index.html: expected {expected_news} .news-item entries from data/site.json, found {actual_news}")
@@ -257,8 +277,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
         if "/blog/why-the-blog/" not in blog_idx.refs:
             errors.append("blog/index.html: missing link to /blog/why-the-blog/")
 
-    if home and ("writing-grid" not in home.classes or "art-svg" not in home.classes):
-        errors.append("index.html: expected compact .writing-grid with .art-svg card artwork")
+    if home and ("writing" not in home.classes or "/blog/" not in home.refs or "/projects/" not in home.refs):
+        errors.append("index.html: expected illustrated Writing and links to Blog and Projects")
 
     if not (root / "blog/2026/01/29/why-the-blog/index.html").exists():
         errors.append("blog/2026/01/29/why-the-blog/index.html: missing legacy redirect page")
@@ -298,6 +318,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             posts_data = json.loads((root / "blog/posts.json").read_text(encoding="utf-8"))
             if not isinstance(posts_data, list) or len(posts_data) < 1:
                 errors.append("blog/posts.json: expected non-empty JSON array")
+            elif home and posts_data[0]["permalink"] not in home.refs:
+                errors.append("index.html: missing latest published post")
         except json.JSONDecodeError as exc:
             errors.append(f"blog/posts.json: invalid JSON ({exc})")
 
@@ -355,7 +377,7 @@ def main() -> int:
     mode = "preview (+showcase)" if args.allow_showcase else "production"
     print(
         f"OK ({mode}): {stats['pages']} HTML pages verified; 0 duplicate IDs, internal links & anchors valid, "
-        f"scrollable News ({stats['news']}), Projects ({stats['projects']}) + SWE-Shift video, "
+        f"expandable News ({stats['news']}), Projects ({stats['projects']}) + SWE-Shift video, "
         f"unified Blog, feeds, and {stats['draft_guards']} draft guards clean."
     )
     return 0
