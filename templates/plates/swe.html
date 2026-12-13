@@ -1,0 +1,13 @@
+<div class="plates" id="desk">
+  <button id="keycap" type="button" aria-pressed="false" aria-label="Toggle a mid-task workspace change"><canvas id="key" class="solidArt" width="1120" height="1010"></canvas></button>
+  <div class="liveData">
+    <div class="choose"><select id="model" aria-label="Coding agent"><option>GPT-6 Astra</option></select><svg class="icon"><use href="#down"/></svg></div>
+    <div id="success" role="status" aria-live="polite"><span id="score">67.35</span><span>%</span></div>
+  </div>
+  <div class="shiftctl" data-options>
+    <button type="button" data-state="0" class="clean" aria-pressed="true"><span class="en">Clean</span><span class="zh">原始环境</span></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button type="button" data-state="1" class="shift" aria-pressed="false"><span class="en">Shifted</span><span class="zh">中途变化</span></button>
+  </div>
+  <button class="press" type="button"><span class="en">Press Shift</span><span class="zh">按下 Shift</span><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 11h-6v7H8v-7H2Z"/></svg></button>
+</div>

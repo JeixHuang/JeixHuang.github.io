@@ -1,0 +1,19 @@
+<div class="plates" id="tabletop" role="group" aria-label="Robot use simulation">
+  <div id="report">
+    <canvas id="agentMark" aria-hidden="true" width="160" height="132"></canvas>
+    <b><span class="en">Agent</span><span class="zh">智能体</span></b>
+    <span id="observation" role="status"></span>
+    <button type="button" id="grab" aria-label="Replay the two-step task"><svg class="icon" aria-hidden="true"><use href="#again"/></svg></button>
+  </div>
+  <div class="laboratory">
+    <canvas aria-hidden="true" width="1300" height="750" id="arm" class="solidArt"></canvas>
+  </div>
+  <div class="command">
+    <span><span class="en">Move <em>blue</em> to</span><span class="zh">将<em>蓝色方块</em>移到</span></span>
+    <div id="destinations" data-options>
+      <button type="button" data-pad="0" aria-pressed="false">A</button>
+      <button type="button" data-pad="1" aria-pressed="false">B</button>
+      <button type="button" data-pad="2" aria-pressed="true">C</button>
+    </div>
+  </div>
+</div>

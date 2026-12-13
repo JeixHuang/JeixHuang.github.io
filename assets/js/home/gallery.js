@@ -1,5 +1,7 @@
 (()=>{
-const poster=$('#posterDialog'),sheet=poster.querySelector('.sheet'),zoom=$('#zoomPoster');
+const poster=$('#posterDialog');
+if(!poster)return;
+const sheet=poster.querySelector('.sheet'),zoom=$('#zoomPoster');
 function size(large,point){
   const r=sheet.getBoundingClientRect();
   const u=point?(point.clientX-r.left+sheet.scrollLeft)/sheet.scrollWidth:.5;
@@ -38,7 +40,9 @@ sheet.onclick=e=>{if(!dragged)size(!poster.classList.contains('zoom'),e)};
 // Put each group on its own scroller on narrow screens. Desktop CSS
 // still lays out four across if the script is delayed or disabled.
 (()=>{
-  const first=$('#studies'),projects=Array.from(first.children),perRow=4;
+  const first=$('#studies');
+  if(!first)return;
+  const projects=Array.from(first.children),perRow=4;
   const directions=$('#work .paging');
   function enableRow(row,paging){
     const [prev,next]=paging.children;
@@ -125,6 +129,6 @@ sheet.onclick=e=>{if(!dragged)size(!poster.classList.contains('zoom'),e)};
       reveal.onfinish=reveal.oncancel=()=>running.delete(reveal)
     }
   },{threshold:.12});
-  for(const stage of $$('.studies .plates'))enter.observe(stage);
+  for(const stage of $$('.studies .plates, .project-card .plates'))enter.observe(stage);
   window.addEventListener('appearance',()=>{if(still)for(const a of running)a.cancel()})
 })();

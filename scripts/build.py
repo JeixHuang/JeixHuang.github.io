@@ -25,7 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = REPO_ROOT / "data" / "site.json"
 ASSETS_DIR = REPO_ROOT / "assets"
 POSTS_DIR = REPO_ROOT / "content" / "posts"
-HOME_DIR = REPO_ROOT / "templates" / "home"
+TEMPLATES_DIR = REPO_ROOT / "templates"
+HOME_DIR = TEMPLATES_DIR / "home"
 SHOWCASE_DIR = REPO_ROOT / "templates" / "post-starter"
 
 
@@ -1343,21 +1344,35 @@ def load_post(post_dir: Path, url_prefix: str = "/blog") -> Optional[Dict[str, A
 # ---------------------------------------------------------------------------
 # HTML Template Renderers
 # ---------------------------------------------------------------------------
-def home_assets() -> str:
-    """Load only the homepage styles, local fonts and ordered illustration scripts."""
+def page_assets(page: str) -> str:
+    """All reading surfaces use the same fonts, masthead and preference controls."""
     fonts = ("newsreader-latin-standard-normal", "newsreader-latin-standard-italic", "dm-sans-latin-wght-normal")
-    scripts = ("main", "luma", "anatomy", "flight", "coast", "studio", "agent", "mindrl", "gallery")
+    styles = ["shared"]
+    scripts = ["shared"]
+    if page in ("home", "projects"):
+        styles.append("home")
+        scripts.append("home/main")
+        if page == "home":
+            scripts.extend(["home/luma", "home/anatomy"])
+        scripts.extend(["home/flight", "home/coast", "home/studio", "home/agent", "home/mindrl", "home/gallery"])
+    if page != "home":
+        styles.append("site")
+        scripts.append("site")
+    if page in ("home", "writing"):
+        scripts.append("covers")
+
     tags = ['<meta name="theme-color" content="#fbfaf7">']
     for font in fonts:
         tags.append(f'<link rel="preload" href="/assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>')
-    version = file_hash(ASSETS_DIR / "css/home.css")
-    tags.append(f'<link rel="stylesheet" href="/assets/css/home.css?v={version}">')
+    for name in styles:
+        path = f"css/{name}.css"
+        tags.append(f'<link rel="stylesheet" href="/assets/{path}?v={file_hash(ASSETS_DIR / path)}">')
     for name in scripts:
-        path = f"js/home/{name}.js"
+        path = f"js/{name}.js"
         tags.append(f'<script defer src="/assets/{path}?v={file_hash(ASSETS_DIR / path)}"></script>')
     tags.append("""<noscript>
   <style>
-    .player,.settings,.plates,.paging,#medium,.print,.blueprint{display:none}
+    .player,.settings,.plates,.paging,#medium,.tag-filters,.copy-citation-btn,.blueprint{display:none!important}
     .stage,.term:is(button){pointer-events:none}
     .studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));max-width:none}
     .studies .cap{border-top:1px solid var(--line)}
@@ -1373,9 +1388,7 @@ def render_head(
     page_title: str,
     description: str,
     canonical_path: str,
-    css_ver: str = "",
-    js_ver: str = "",
-    page_assets: Optional[str] = None,
+    page: str,
     og_type: str = "website",
     og_image_path: Optional[str] = None,
     include_math: bool = False,
@@ -1385,13 +1398,6 @@ def render_head(
     canonical_url = base_url + canonical_path
     img_path = og_image_path or site["avatar"]
     og_image_abs = img_path if img_path.startswith(("http://", "https://")) else base_url + img_path
-
-    if page_assets is None:
-        page_assets = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?v={css_ver}">
-    <script src="/assets/js/site.js?v={js_ver}" defer></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">"""
 
     katex_block = ""
     if include_math:
@@ -1442,6 +1448,7 @@ def render_head(
           var savedMotion = localStorage.getItem("jeix-motion");
           if (savedMotion === "off") motion = "reduced";
           if (savedMotion === "on") motion = "active";
+          root.classList.toggle("solid", sessionStorage.getItem("jeix-medium") === "solid");
         }} catch (e) {{}}
         root.dataset.theme = theme;
         root.dataset.locale = locale;
@@ -1452,152 +1459,97 @@ def render_head(
         root.toggleAttribute("data-still", motion === "reduced");
       }})();
     </script>
-    {page_assets}{katex_block}
+    {page_assets(page)}{katex_block}
   </head>"""
 
 
-def render_nav(data: Dict[str, Any], active_section: str, *, show_progress: bool = False) -> str:
-    def cur(sec: str) -> str:
-        return ' aria-current="page"' if active_section == sec else ""
+def partial(template: str, **values: str) -> str:
+    return (TEMPLATES_DIR / f"{template}.html").read_text(encoding="utf-8").strip().format(**values)
 
-    progress_html = (
-        '\n      <div class="read-progress" aria-hidden="true"><span class="read-progress-bar"></span></div>'
-        if show_progress
-        else ""
+
+def render_nav(data: Dict[str, Any], section: str) -> str:
+    home = section == "home"
+    return partial(
+        "masthead",
+        name=esc(data["profile"]["name"]),
+        home_url="#top" if home else "/",
+        work_url="#work" if home else "/projects/",
+        writing_url="#writing" if home else "/blog/",
+        news_url="#news" if home else "/#news",
+        work_current=' aria-current="page"' if section == "projects" else "",
+        writing_current=' aria-current="page"' if section == "blog" else "",
+        motion="" if home else partial("motion"),
     )
-
-    return f"""    <div class="ambient-stage" aria-hidden="true">
-      <div class="ambient-glow"></div>
-      <canvas class="ambient-field"></canvas>
-    </div>
-    <a class="skip-link" href="#content"><span data-lang="en">Skip to content</span><span data-lang="zh">跳到正文</span></a>
-    <header class="site-nav topbar">
-      <div class="nav-inner">
-        <a class="brand" href="/" aria-label="{esc(data['site']['title'])} home">Victor <span class="brand-middle">Shea-Jay </span>Huang</a>
-        <div class="nav-right">
-          <nav class="nav-links" aria-label="Primary navigation">
-            <a href="/"{cur('about')}>About</a>
-            <a href="/projects/"{cur('projects')}>Projects</a>
-            <a href="/blog/"{cur('blog')}>Blog</a>
-          </nav>
-          <div class="nav-controls" aria-label="Display controls">
-            <div class="lang-pill" role="group" aria-label="Language">
-              <button type="button" data-locale-option="en" aria-pressed="true">EN</button>
-              <button type="button" data-locale-option="zh" aria-pressed="false">中</button>
-            </div>
-            <button type="button" class="icon-btn motion-btn" data-motion-toggle aria-pressed="false" aria-label="Pause ambient motion" title="Ambient motion">
-              {ICONS['motion_on']}
-              {ICONS['motion_off']}
-            </button>
-            <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme" title="Dark mode">
-              {ICONS['moon']}
-              {ICONS['sun']}
-            </button>
-          </div>
-        </div>
-      </div>{progress_html}
-    </header>"""
-
-
-def render_profile_rail(data: Dict[str, Any]) -> str:
-    site = data["site"]
-    p = data["profile"]
-    link_items = []
-    for item in p["links"]:
-        icon = ICONS.get(item["id"], "")
-        is_ext = item["url"].startswith(("http://", "https://"))
-        rel = ' target="_blank" rel="noopener noreferrer"' if is_ext else ""
-        link_items.append(
-            f'          <a href="{esc(item["url"])}"{rel}>'
-            f'<span class="profile-link-icon">{icon}</span>'
-            f'<span>{esc(item["label"])}</span>'
-            f'<span class="profile-link-arrow" aria-hidden="true">↗</span>'
-            f"</a>"
-        )
-
-    return f"""      <aside class="profile-rail" aria-label="Profile">
-        <div class="profile-header">
-          <a class="profile-avatar-link" href="/" aria-label="{esc(p['name'])}">
-            <img class="profile-avatar" src="{esc(site['avatar'])}" alt="{esc(p['name'])} portrait" width="{site['avatar_width']}" height="{site['avatar_height']}">
-          </a>
-          <div class="profile-identity">
-            <p class="profile-name"><a href="/">{esc(p['name'])}</a></p>
-            <p class="profile-role">
-              <span data-lang="en">{esc(p['role_en'])}</span>
-              <span data-lang="zh">{esc(p['role_zh'])}</span>
-            </p>
-            <p class="profile-affiliation">
-              <a href="{esc(p['subaffiliation_link'])}" target="_blank" rel="noopener noreferrer">{esc(p['subaffiliation'])}</a>
-              ·
-              <a href="{esc(p['affiliation_link'])}" target="_blank" rel="noopener noreferrer">{esc(p['affiliation'])}</a>
-            </p>
-          </div>
-        </div>
-        <nav class="profile-links" aria-label="Profile links">
-{chr(10).join(link_items)}
-        </nav>
-      </aside>"""
 
 
 def render_footer(data: Dict[str, Any]) -> str:
-    site = data["site"]
-    github_url = next(
-        (lk["url"] for lk in data["profile"].get("links", []) if lk.get("id") == "github"),
-        "",
+    return partial("footer", email=esc(data["profile"]["email"]))
+
+
+def localized(en: str, zh: str) -> str:
+    if not zh:
+        return esc(en)
+    return f'<span class="en">{esc(en)}</span><span class="zh">{esc(zh)}</span>'
+
+
+def render_post_art(post: Dict[str, Any]) -> str:
+    """One cover per post, shared verbatim by the front page, archive and article."""
+    slug = post["slug"]
+    cover = post["cover_url"]
+    style = post["art_style"]
+    if cover and post["cover_mode"] == "image":
+        style = "image"
+    is_book = style == "book"
+    if is_book or style == "image":
+        width = f' width="{int(post["cover_width"])}"' if post["cover_width"] else ""
+        height = f' height="{int(post["cover_height"])}"' if post["cover_height"] else ""
+        media = f'<img src="{esc(cover)}" alt=""{width}{height} loading="lazy">' if cover else ""
+        if is_book:
+            media += f'<canvas width="1080" height="500" data-title="{esc(post["title"])}"></canvas>'
+    else:
+        style = resolve_art_style(style, _art_seed_bytes(slug))
+        media = render_card_art(slug, style=style, palette=post["art_palette"], uid="cover")
+
+    # A stable, CSS-safe name pairs the same illustration across document transitions.
+    identifier = hashlib.sha256(slug.encode()).hexdigest()[:12]
+    return (
+        f'<div class="print" data-post="{esc(slug)}" data-art="{esc(style)}" '
+        f'style="view-transition-name:print-{identifier}" role="img" aria-label="{esc(post["cover_alt"])}">'
+        f'{media}</div>'
     )
-    github_part = (
-        f' · <a href="{esc(github_url)}" target="_blank" rel="noopener noreferrer">GitHub</a>'
-        if github_url
-        else ""
+
+
+def print_switch(posts: List[Dict[str, Any]]) -> str:
+    if not any(p["art_style"] == "book" and p["cover_mode"] == "art" for p in posts):
+        return ""
+    return (
+        '<button type="button" class="print-mode" id="medium" aria-pressed="false">'
+        '<svg class="icon" aria-hidden="true"><use href="#code"/></svg>'
+        '<span class="en">ASCII</span><span class="zh">字符画</span></button>'
     )
-    return f"""        <footer class="site-footer">
-          <p>© {site['copyright_year']} {esc(site['title'])}</p>
-          <p><a href="/blog/rss.xml">RSS</a>{github_part}</p>
-        </footer>"""
 
 
-def render_post_card(post: Dict[str, Any], *, heading_tag: str = "h2") -> str:
-    tags_attr = "|".join(t.lower() for t in post["tags"])
-    use_image = post.get("cover_mode") == "image" and bool(post.get("cover_url"))
+def post_meta(post: Dict[str, Any]) -> str:
+    minutes = post["reading_minutes"]
+    read_time = localized(f"{minutes} min read", f"约 {minutes} 分钟")
+    return (
+        f'<time datetime="{esc(post["date_iso"])}">{localized(post["date_en"], post["date_zh"])}</time>'
+        f'<span aria-hidden="true">·</span><span>{read_time}</span>'
+    )
 
-    if use_image:
-        w = f' width="{post["cover_width"]}"' if post.get("cover_width") else ""
-        h = f' height="{post["cover_height"]}"' if post.get("cover_height") else ""
-        media_inner = f'<img src="{esc(post["cover_url"])}" alt="{esc(post["cover_alt"])}"{w}{h} loading="lazy">'
-    else:
-        media_inner = render_card_art(
-            post["slug"],
-            style=post.get("art_style"),
-            palette=post.get("art_palette"),
-        )
 
-    if post["bilingual"] and post["title_zh"]:
-        title_html = f'<span data-lang="en">{esc(post["title"])}</span><span data-lang="zh">{esc(post["title_zh"])}</span>'
-    else:
-        title_html = esc(post["title"])
-
-    if post["bilingual"] and post["tldr_zh"]:
-        excerpt_html = f'<span data-lang="en">{esc(post["tldr"])}</span><span data-lang="zh">{esc(post["tldr_zh"])}</span>'
-    else:
-        excerpt_html = esc(post["tldr"])
-
-    read_time_en = f"{post['reading_minutes']} min"
-    read_time_zh = f"{post['reading_minutes']} 分钟"
-
-    return f"""        <article class="post-card" data-tags="{esc(tags_attr)}">
-          <a class="post-art-frame" href="{esc(post['permalink'])}" aria-label="{esc(post['title'])}">
-            {media_inner}
-          </a>
+def render_post_card(post: Dict[str, Any]) -> str:
+    tags = "|".join(t.lower() for t in post["tags"])
+    return f"""<article class="post-card" data-tags="{esc(tags)}">
+        <a class="post-link" href="{esc(post["permalink"])}">
+          {render_post_art(post)}
           <div class="post-card-body">
-            <div class="post-card-meta">
-              <time datetime="{esc(post['date_iso'])}"><span data-lang="en">{esc(post['date_en'])}</span><span data-lang="zh">{esc(post['date_zh'])}</span></time>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span><span data-lang="en">{read_time_en}</span><span data-lang="zh">{read_time_zh}</span></span>
-            </div>
-            <{heading_tag} class="post-card-title"><a href="{esc(post['permalink'])}">{title_html}</a></{heading_tag}>
-            <p class="post-excerpt">{excerpt_html}</p>
+            <div class="entry-meta">{post_meta(post)}</div>
+            <h2>{localized(post["title"], post["title_zh"])} <svg class="icon" aria-hidden="true"><use href="#out"/></svg></h2>
+            <p class="post-excerpt">{localized(post["summary"], post["summary_zh"])}</p>
           </div>
-        </article>"""
+        </a>
+      </article>"""
 
 
 def render_news(items: List[Dict[str, Any]]) -> str:
@@ -1630,7 +1582,8 @@ def render_news(items: List[Dict[str, Any]]) -> str:
                 f'<div class="references"><div>{"".join(links)}</div></div></details>'
             )
         else:
-            body = f'<a href="{esc(item["url"])}" target="_blank" rel="noopener noreferrer">{label} {arrow}</a>'
+            external = "" if item["url"].startswith("/") else ' target="_blank" rel="noopener noreferrer"'
+            body = f'<a href="{esc(item["url"])}"{external}>{label} {arrow}</a>'
         rows.append(f'<li class="note news-item{year_break}">{body}</li>')
     return "\n".join(rows)
 
@@ -1642,6 +1595,7 @@ def render_study(project: Dict[str, Any]) -> str:
     return template.read_text(encoding="utf-8").format(
         slug=esc(project["slug"]),
         work_id=esc(home["id"]),
+        plate=partial(f"plates/{home['id']}"),
         links={link["label_en"].lower(): esc(link["url"]) for link in project["links"]},
         video=esc(project.get("video_url")),
         summary_en=esc(home["en"]),
@@ -1657,7 +1611,7 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
         page_title=f"{site['title']} · {profile['subaffiliation']}, {profile['affiliation']}",
         description=site["description_en"],
         canonical_path="/",
-        page_assets=home_assets(),
+        page="home",
     )
 
     socials = []
@@ -1679,17 +1633,20 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
     if len(parts) > 2:
         parts[1:-1] = [f'<i>{" ".join(parts[1:-1])}</i>']
     body = (HOME_DIR / "index.html").read_text(encoding="utf-8").format(
-        name=name,
+        masthead=render_nav(data, "home"),
+        motion=partial("motion"),
+        footer=render_footer(data),
         display_name=" ".join(parts),
-        email=esc(profile["email"]),
         lead_en=profile["about_html_en"],
         lead_zh=profile["about_html_zh"],
         topics_en=data["research"]["html_en"],
         topics_zh=data["research"]["html_zh"],
         socials="\n".join(socials),
         works="\n".join(works),
+        medium=partial("medium"),
         post_url=esc(latest.get("permalink", "/blog/")),
-        post_title=esc(latest.get("title", "Blog")),
+        post_art=render_post_art(latest) if latest else "",
+        post_title=localized(latest.get("title", "Writing"), latest.get("title_zh", "")),
         post_en=esc(latest.get("summary")),
         post_zh=esc(latest.get("summary_zh") or latest.get("summary")),
         news=render_news(data["news"]),
@@ -1698,46 +1655,65 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
 
 
 
-def render_projects_page(data: Dict[str, Any], css_ver: str, js_ver: str) -> str:
+def render_projects_page(data: Dict[str, Any]) -> str:
     site = data["site"]
     cards = []
     for item in data["projects"]:
-        if item.get("video_url"):
-            media_html = f"""          <figure class="research-video">
-            <video controls autoplay muted loop playsinline preload="auto" poster="{esc(item['image'])}" width="1920" height="1080" aria-label="{esc(item.get('video_label') or item['title'])}">
-              <source src="{esc(item['video_url'])}" type="video/mp4">
-              <a href="{esc(item['video_url'])}">Watch the video</a>
-            </video>
-            <figcaption>
-              <span data-lang="en">2-minute research overview</span><span data-lang="zh">两分钟研究介绍</span>
-              <a href="{esc(item['video_url'])}"><span data-lang="en">Open video ↗</span><span data-lang="zh">打开视频 ↗</span></a>
-            </figcaption>
-          </figure>"""
-        else:
-            media_html = f"""          <a class="project-figure" href="{esc(item['primary_url'])}" target="_blank" rel="noopener noreferrer" aria-label="{esc(item['title'])}">
-            <img src="{esc(item['image'])}" alt="{esc(item['image_alt'])}" width="{item['image_width']}" height="{item['image_height']}" loading="lazy">
-          </a>"""
-
-        date_html = f'<span class="project-date">{esc(item["date"][:7])}</span>' if item.get("date") else ""
-        tags_html = "".join(f'<span class="tag-chip">{esc(t)}</span>' for t in item.get("tags", []))
-        links_html = "".join(
-            f'<a class="resource-link" href="{esc(lk["url"])}" target="_blank" rel="noopener noreferrer">'
-            f'<span data-lang="en">{esc(lk["label_en"])}</span>'
-            f'<span data-lang="zh">{esc(lk["label_zh"])}</span>'
-            f' <span aria-hidden="true">↗</span></a>'
-            for lk in item.get("links", [])
+        slug = esc(item["slug"])
+        title = esc(item["title"])
+        url = esc(item["primary_url"])
+        image = esc(item["image"])
+        figure = (
+            f'<a class="project-figure" href="{url}" target="_blank" rel="noopener noreferrer" aria-label="{title}">'
+            f'<img src="{image}" alt="{esc(item["image_alt"])}" width="{item["image_width"]}" '
+            f'height="{item["image_height"]}" loading="lazy"></a>'
         )
+        summary = (
+            f'<p class="en">{esc(item["summary_en"])}</p>'
+            f'<p class="zh">{esc(item["summary_zh"])}</p>'
+        )
+        links = [
+            f'<a href="{esc(lk["url"])}" target="_blank" rel="noopener noreferrer">'
+            f'{localized(lk["label_en"], lk["label_zh"])}</a>'
+            for lk in item.get("links", [])
+        ]
+        media = figure
+        if item.get("home"):
+            drawing = item["home"]["id"]
+            media = partial(f"plates/{drawing}") + f"<noscript>{figure}</noscript>"
+            if drawing == "mindrl":
+                summary = f'<div id="methodDetail" aria-live="polite" aria-atomic="true">{summary}</div>'
+            if not item.get("video_url") and not any(lk["url"] == item["image"] for lk in item["links"]):
+                links.append(f'<a href="{image}" target="_blank" rel="noopener">{localized("Figure", "图示")}</a>')
 
-        cards.append(f"""        <article class="project-card" id="{esc(item['slug'])}">
-{media_html}
+        video = ""
+        if item.get("video_url"):
+            src = esc(item["video_url"])
+            links.append(f'<a href="{src}" data-video="{slug}-video" aria-haspopup="dialog">{localized("Video", "视频")}</a>')
+            # Keep the full recording out of the initial page load.
+            video = f"""<dialog class="film" id="{slug}-video" aria-label="{title}">
+              <div class="film-head"><span>{title}</span>
+                <button type="button" autofocus>{localized("Close", "关闭")} ×</button>
+              </div>
+              <template>
+                <video controls autoplay muted loop playsinline preload="auto" poster="{image}" width="1920" height="1080" aria-label="{esc(item.get("video_label") or item["title"])}">
+                  <source src="{src}" type="video/mp4">
+                  <a href="{src}">Watch the video</a>
+                </video>
+              </template>
+            </dialog>"""
+
+        meta = [esc(t) for t in item.get("tags", [])]
+        if item.get("date"):
+            meta.insert(0, esc(item["date"][:7]).replace("-", "."))
+        cards.append(f"""<article class="project-card" id="{slug}">
+          <div class="project-art">{media}</div>
           <div class="project-copy">
-            <div class="project-title-row">
-              <h2><a href="{esc(item['primary_url'])}" target="_blank" rel="noopener noreferrer">{esc(item['title'])}</a></h2>
-              {date_html}
-            </div>
-            <p><span data-lang="en">{esc(item['summary_en'])}</span><span data-lang="zh">{esc(item['summary_zh'])}</span></p>
-            <div class="tag-row">{tags_html}</div>
-            <div class="resource-links">{links_html}</div>
+            <div class="entry-meta">{" · ".join(meta)}</div>
+            <h2><a href="{url}" target="_blank" rel="noopener noreferrer">{title}</a></h2>
+            {summary}
+            <div class="ext">{"".join(links)}</div>
+            {video}
           </div>
         </article>""")
 
@@ -1746,39 +1722,27 @@ def render_projects_page(data: Dict[str, Any], css_ver: str, js_ver: str) -> str
         page_title=f"Projects · {site['title']}",
         description=f"Open-source benchmarks, frameworks, and research projects by {site['title']}.",
         canonical_path="/projects/",
-        css_ver=css_ver,
-        js_ver=js_ver,
+        page="projects",
     )
-    nav = render_nav(data, "projects")
-    rail = render_profile_rail(data)
-    footer = render_footer(data)
-
     return f"""{head}
-  <body>
-{nav}
-    <main class="page-shell" id="content">
-{rail}
-      <div class="content-column">
-        <header class="collection-header">
-          <h1 class="page-title"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></h1>
-          <span class="section-meta"><span data-lang="en">{len(data['projects'])} open works</span><span data-lang="zh">共 {len(data['projects'])} 项</span></span>
-        </header>
-        <p class="page-lead">
-          <span data-lang="en">Open-source benchmarks, frameworks, curated collections, and research series across agents, physical AI, and multimodal models.</span>
-          <span data-lang="zh">围绕智能体、物理智能与多模态模型的开源基准、框架、资源索引与研究项目。</span>
-        </p>
-        <div class="project-list">
-{chr(10).join(cards)}
-        </div>
-{footer}
-      </div>
-    </main>
-  </body>
+<body class="interior" id="top">
+{render_nav(data, "projects")}
+  <main class="wrap collection" id="content">
+    <header class="collection-header">
+      <h1>{localized("Projects", "全部项目")}</h1>
+      {partial("medium")}
+    </header>
+    <div class="project-list">
+      {chr(10).join(cards)}
+    </div>
+  </main>
+{render_footer(data)}
+</body>
 </html>
 """
 
 
-def render_blog_index(data: Dict[str, Any], posts: List[Dict[str, Any]], css_ver: str, js_ver: str) -> str:
+def render_blog_index(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
     site = data["site"]
 
     # Collect unique tags in stable order
@@ -1807,40 +1771,33 @@ def render_blog_index(data: Dict[str, Any], posts: List[Dict[str, Any]], css_ver
         page_title=f"Blog · {site['title']}",
         description=f"Research notes, open-source experiments, interactive demos, and essays by {site['title']}.",
         canonical_path="/blog/",
-        css_ver=css_ver,
-        js_ver=js_ver,
+        page="writing",
     )
-    nav = render_nav(data, "blog")
-    rail = render_profile_rail(data)
-    footer = render_footer(data)
+    filters = ""
+    if len(unique_tags) > 1:
+        filters = f"""<div class="tag-filters" data-tag-filters role="group" aria-label="Filter posts by tag">
+        {"".join(filter_pills)}
+        <span class="filter-count" aria-live="polite"><span data-post-count>{len(posts)}</span>
+          <span class="en" data-post-unit-en>{"post" if len(posts) == 1 else "posts"}</span><span class="zh">篇</span>
+        </span>
+      </div>"""
 
     return f"""{head}
-  <body>
-{nav}
-    <main class="page-shell" id="content">
-{rail}
-      <div class="content-column">
-        <header class="collection-header">
-          <h1 class="page-title"><span data-lang="en">Blog</span><span data-lang="zh">博客</span></h1>
-          <div class="blog-header-actions">
-            <span class="section-meta"><span data-post-count>{len(posts)}</span> <span data-lang="en" data-post-unit-en>{"post" if len(posts) == 1 else "posts"}</span><span data-lang="zh">篇</span></span>
-            <a class="rss-link" href="/blog/rss.xml">RSS ↗</a>
-          </div>
-        </header>
-        <p class="page-lead">
-          <span data-lang="en">Research notes, open-source experiments, interactive demos, and technical ideas worth thinking through in writing.</span>
-          <span data-lang="zh">研究笔记、开源实验、交互演示与值得写下来推敲的技术思考。</span>
-        </p>
-        <div class="tag-filters" data-tag-filters role="group" aria-label="Filter posts by tag">
-          {"".join(filter_pills)}
-        </div>
-        <div class="writing-grid">
-{cards_html}
-        </div>
-{footer}
-      </div>
-    </main>
-  </body>
+<body class="interior" id="top">
+{render_nav(data, "blog")}
+  <main class="wrap collection" id="content">
+    <header class="collection-header">
+      <h1>{localized("Writing", "写作")}</h1>
+      {print_switch(posts)}
+      <a class="more" href="/blog/rss.xml">RSS <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    </header>
+    {filters}
+    <div class="writing-grid">
+      {cards_html}
+    </div>
+  </main>
+{render_footer(data)}
+</body>
 </html>
 """
 
@@ -1882,21 +1839,12 @@ def render_x_card(data: Dict[str, Any], x_post: Dict[str, Any]) -> str:
         </a>"""
 
 
-def render_article_page(data: Dict[str, Any], post: Dict[str, Any], css_ver: str, js_ver: str) -> str:
+def render_article_page(data: Dict[str, Any], post: Dict[str, Any]) -> str:
     site = data["site"]
     p = data["profile"]
 
-    # Build TOC items (compact Overview + Citation for short notes, full headings + Citation for long posts)
-    toc_items: List[Dict[str, Any]] = []
-    if not post["toc"]:
-        toc_items.append({
-            "level": 2,
-            "id": "overview",
-            "label_html": '<span data-lang="en">Overview</span><span data-lang="zh">正文</span>',
-        })
-    else:
-        toc_items.extend(post["toc"])
-
+    # Two-paragraph notes read without a sidebar. Keep the sliding TOC for structured articles.
+    toc_items = list(post["toc"])
     if post["citation"]:
         toc_items.append({
             "level": 2,
@@ -1913,31 +1861,10 @@ def render_article_page(data: Dict[str, Any], post: Dict[str, Any], css_ver: str
         for item in toc_items if item["level"] == 2
     )
 
-    # Bilingual inline switcher for bilingual posts
-    bilingual_switch = ""
-    if post["bilingual"]:
-        bilingual_switch = """          <div class="lang-pill" role="group" aria-label="Article language">
-            <button type="button" data-locale-option="en" aria-pressed="true">EN</button>
-            <button type="button" data-locale-option="zh" aria-pressed="false">中文</button>
-          </div>"""
-
-    title_html = (
-        f'<span data-lang="en">{esc(post["title"])}</span><span data-lang="zh">{esc(post["title_zh"])}</span>'
-        if post["bilingual"] and post["title_zh"]
-        else esc(post["title"])
-    )
+    title_html = localized(post["title"], post["title_zh"])
     tldr_html = ""
-    if post["tldr"]:
-        tldr_inner = (
-            f'<span data-lang="en">{esc(post["tldr"])}</span><span data-lang="zh">{esc(post["tldr_zh"])}</span>'
-            if post["bilingual"] and post["tldr_zh"]
-            else esc(post["tldr"])
-        )
-        tldr_html = f'          <p class="article-tldr">{tldr_inner}</p>\n'
-
-    tags_html = "".join(f'<span class="tag-chip">{esc(t)}</span>' for t in post["tags"])
-    read_en = f"{post['reading_minutes']} min read"
-    read_zh = f"约 {post['reading_minutes']} 分钟"
+    if post["tldr"] and post["toc"]:
+        tldr_html = f'<p class="article-tldr">{localized(post["tldr"], post["tldr_zh"])}</p>'
 
     # BibTeX citation section
     citation_html = ""
@@ -1955,86 +1882,40 @@ def render_article_page(data: Dict[str, Any], post: Dict[str, Any], css_ver: str
             f"  url = {{{abs_url}}}\n"
             f"}}"
         )
-        citation_html = f"""        <section class="post-citation" id="citation" aria-labelledby="citation-heading">
+        citation_html = f"""<section class="post-citation" id="citation" aria-labelledby="citation-heading">
           <div class="citation-head">
-            <h2 id="citation-heading"><span data-lang="en">Cite this post</span><span data-lang="zh">引用本文</span></h2>
-            <button type="button" class="copy-citation-btn" data-copy-citation="post-bibtex">Copy BibTeX</button>
+            <h2 id="citation-heading">{localized("Cite this post", "引用本文")}</h2>
+            <button type="button" class="copy-citation-btn" data-copy-citation="post-bibtex">{localized("Copy BibTeX", "复制 BibTeX")}</button>
           </div>
           <p class="citation-line">{esc(p['name'])}. “{esc(post['title'])}.” {post['date'].year}.</p>
-          <pre><code id="post-bibtex">{esc(bibtex)}</code></pre>
+          <details>
+            <summary>BibTeX <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+            <pre><code id="post-bibtex">{esc(bibtex)}</code></pre>
+          </details>
           <p class="copy-status" role="status" aria-live="polite"></p>
         </section>"""
 
     x_card_html = render_x_card(data, post["x_post"]) if isinstance(post.get("x_post"), dict) else ""
-    aside_cls = "article-aside has-x-card" if x_card_html else "article-aside"
 
     head = render_head(
         data,
         page_title=f"{post['title']} · {site['title']}",
         description=post["summary"] or site["description_en"],
         canonical_path=post["permalink"],
-        css_ver=css_ver,
-        js_ver=js_ver,
+        page="writing",
         og_type="article",
         og_image_path=post["cover_url"] or site["avatar"],
         include_math=post["math"],
     )
-    nav = render_nav(data, "blog", show_progress=True)
-    rail = render_profile_rail(data)
-    footer = render_footer(data)
-
-    return f"""{head}
-  <body class="is-article">
-{nav}
-    <main class="article-shell" id="content">
-{rail}
-      <article class="article-main">
-        <nav class="toc-strip" aria-label="On this page">
+    strip = toc = aside = ""
+    if post["toc"]:
+        strip = f"""<nav class="toc-strip" aria-label="On this page">
           <ul class="toc-strip-list">
 {strip_li_html}
           </ul>
-        </nav>
-
-        <header class="article-header" id="overview">
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/blog/">Blog</a>
-            <span class="breadcrumb-sep" aria-hidden="true">›</span>
-            <span class="breadcrumb-current">{title_html}</span>
-          </nav>
-
-          <div class="article-meta-row">
-            <div class="article-meta">
-              <time datetime="{esc(post['date_iso'])}"><span data-lang="en">{esc(post['date_en'])}</span><span data-lang="zh">{esc(post['date_zh'])}</span></time>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span><span data-lang="en">{read_en}</span><span data-lang="zh">{read_zh}</span></span>
-              {tags_html}
-            </div>
-{bilingual_switch}
-          </div>
-
-          <h1>{title_html}</h1>
-{tldr_html}          <div class="article-byline">
-            <img class="byline-avatar" src="{esc(site['avatar'])}" alt="{esc(p['name'])}" width="28" height="28">
-            <span><span data-lang="en">By</span><span data-lang="zh">作者：</span> <strong>{esc(p['name'])}</strong></span>
-          </div>
-        </header>
-
-        <div class="article-body">
-{post['body_html']}
-        </div>
-
-{citation_html}
-
-        <nav class="article-foot-nav" aria-label="Post navigation">
-          <a href="/blog/">← <span data-lang="en">All posts</span><span data-lang="zh">返回全部文章</span></a>
-          <button type="button" class="back-to-top"><span data-lang="en">Back to top</span><span data-lang="zh">回到顶部</span> ↑</button>
-        </nav>
-{footer}
-      </article>
-
-      <aside class="{aside_cls}" aria-label="Table of contents and companion links">
-        <div class="toc-panel">
-          <p class="toc-heading"><span data-lang="en">On this page</span><span data-lang="zh">目录</span></p>
+        </nav>"""
+        toc = f"""<div class="toc-panel">
+          <p class="toc-heading">{localized("On this page", "目录")}</p>
           <div class="toc-scroll">
             <nav class="toc-nav" aria-label="Table of contents">
               <span class="toc-indicator" aria-hidden="true"></span>
@@ -2043,11 +1924,38 @@ def render_article_page(data: Dict[str, Any], post: Dict[str, Any], css_ver: str
               </ul>
             </nav>
           </div>
+        </div>"""
+    if toc or x_card_html:
+        aside_class = "article-aside has-x-card" if x_card_html else "article-aside"
+        aside = f'<aside class="{aside_class}" aria-label="Table of contents and companion links">{toc}{x_card_html}</aside>'
+
+    lang = "" if post["bilingual"] else f' lang="{esc(post["content_lang"])}"'
+    return f"""{head}
+<body id="top" class="interior is-article">
+{render_nav(data, "blog")}
+  <div class="read-progress" aria-hidden="true"><span class="read-progress-bar"></span></div>
+  <main class="wrap article-shell{" with-aside" if aside else ""}" id="content">
+    <article class="article-main">
+      {strip}
+      <header class="article-header" id="overview">
+        <div class="reading-tools">
+          <a class="more" href="/blog/"><svg class="icon" aria-hidden="true"><use href="#forward"/></svg>{localized("All writing", "全部文章")}</a>
+          {print_switch([post])}
         </div>
-{x_card_html}
-      </aside>
-    </main>
-  </body>
+        <h1>{title_html}</h1>
+        <div class="entry-meta"><a href="/">{esc(p["name"])}</a><span aria-hidden="true">·</span>{post_meta(post)}</div>
+        {tldr_html}
+        {render_post_art(post)}
+      </header>
+      <div class="article-body"{lang}>
+{post["body_html"]}
+      </div>
+      {citation_html}
+    </article>
+    {aside}
+  </main>
+{render_footer(data)}
+</body>
 </html>
 """
 
@@ -2070,43 +1978,24 @@ def render_redirect_page(data: Dict[str, Any], target_path: str, title: str) -> 
 """
 
 
-def render_404_page(data: Dict[str, Any], css_ver: str, js_ver: str) -> str:
+def render_404_page(data: Dict[str, Any]) -> str:
     site = data["site"]
     head = render_head(
         data,
         page_title=f"Page not found · {site['title']}",
         description=site["description_en"],
         canonical_path="/404.html",
-        css_ver=css_ver,
-        js_ver=js_ver,
+        page="404",
     )
-    nav = render_nav(data, "")
-    rail = render_profile_rail(data)
-    footer = render_footer(data)
-
     return f"""{head}
-  <body>
-{nav}
-    <main class="page-shell" id="content">
-{rail}
-      <div class="content-column">
-        <section class="not-found-box">
-          <p class="not-found-code">404</p>
-          <h1 class="page-title"><span data-lang="en">Page not found</span><span data-lang="zh">页面不存在</span></h1>
-          <p class="page-lead">
-            <span data-lang="en">The page you are looking for may have moved or no longer exists.</span>
-            <span data-lang="zh">你访问的页面可能已移动或不再存在。</span>
-          </p>
-          <div class="resource-links">
-            <a class="resource-link" href="/"><span data-lang="en">Return home →</span><span data-lang="zh">返回首页 →</span></a>
-            <a class="resource-link" href="/projects/"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
-            <a class="resource-link" href="/blog/"><span data-lang="en">Blog</span><span data-lang="zh">博客</span></a>
-          </div>
-        </section>
-{footer}
-      </div>
-    </main>
-  </body>
+<body class="interior" id="top">
+{render_nav(data, "")}
+  <main class="wrap not-found" id="content">
+    <h1>404 <i>{localized("Page not found", "页面不存在")}</i></h1>
+    <a class="more" href="/">{localized("Return home", "返回首页")} <svg class="icon"><use href="#forward"/></svg></a>
+  </main>
+{render_footer(data)}
+</body>
 </html>
 """
 
@@ -2200,8 +2089,6 @@ def write_text(path: Path, content: str) -> None:
 
 def build(out_dir: Path, with_showcase: bool = False) -> None:
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    css_ver = file_hash(ASSETS_DIR / "css" / "site.css")
-    js_ver = file_hash(ASSETS_DIR / "js" / "site.js")
 
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -2223,15 +2110,15 @@ def build(out_dir: Path, with_showcase: bool = False) -> None:
 
     # 3. Render primary pages
     write_text(out_dir / "index.html", render_homepage(data, posts))
-    write_text(out_dir / "projects" / "index.html", render_projects_page(data, css_ver, js_ver))
-    write_text(out_dir / "blog" / "index.html", render_blog_index(data, posts, css_ver, js_ver))
-    write_text(out_dir / "404.html", render_404_page(data, css_ver, js_ver))
+    write_text(out_dir / "projects" / "index.html", render_projects_page(data))
+    write_text(out_dir / "blog" / "index.html", render_blog_index(data, posts))
+    write_text(out_dir / "404.html", render_404_page(data))
 
     # 4. Render published posts + companion assets + legacy aliases
     for post in posts:
         post_out = out_dir / "blog" / post["slug"]
         copy_bundle_assets(post["dir"], post_out)
-        write_text(post_out / "index.html", render_article_page(data, post, css_ver, js_ver))
+        write_text(post_out / "index.html", render_article_page(data, post))
         for alias in post["aliases"]:
             rel = alias.strip("/")
             if rel:
@@ -2253,7 +2140,7 @@ def build(out_dir: Path, with_showcase: bool = False) -> None:
         if showcase is not None:
             sc_out = out_dir / "preview" / showcase["slug"]
             copy_bundle_assets(SHOWCASE_DIR, sc_out)
-            write_text(sc_out / "index.html", render_article_page(data, showcase, css_ver, js_ver))
+            write_text(sc_out / "index.html", render_article_page(data, showcase))
 
     mode = "preview (+showcase)" if with_showcase else "production"
     print(f"Built {mode} site into {out_dir} ({len(posts)} published post(s)).")

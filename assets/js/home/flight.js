@@ -1,6 +1,6 @@
 // A blue morpho. The four wings are drawn once, then hinged in 3D around the thorax.
 (()=>{
-const stage=$('#stage'),canvas=$('#sky'),g=canvas.getContext('2d'),scene=$('.scene');
+const stage=$('#stage'),canvas=$('#sky'),g=canvas?.getContext('2d'),scene=$('.scene');
 const W=976,H=608,anchor=[223,205],rig=$('.rig');
 let seed=422889;
 function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
@@ -121,6 +121,20 @@ function butterfly(x,y,sc,fold,heading,bank,flight,resting,g=canvas.getContext("
   wing(far,true,fold+.07);wing(far,false,fold+.06);body();
   wing(-far,true,fold-.045);wing(-far,false,fold);g.restore()
 }
+let clock=0,wingbeat=0;
+// The small agent mark shares the hero's wing textures and hinges.
+const mark=$('#agentMark').getContext('2d');
+let flutter=0;
+showDrawing(mark.canvas,dt=>{
+  flutter+=dt;
+  mark.clearRect(0,0,160,132);
+  butterfly(80,77,.74,.38+.46*Math.cos(6.3*flutter),.04,-.24,1,0,mark,flutter*6.3);
+  return !still
+});
+
+// Project pages only use the wing model inside the robot illustration.
+if(!stage)return;
+
 // Uniform cubic B-spline. Integrate the distance and curvature of the curve
 // once. Each unit of arc takes more time when the turn is tight.
 const trace=$('#trace'),tr=trace.getContext('2d');
@@ -179,7 +193,7 @@ function cursor(x,y,k){
   const p=new Path2D('M0 0V34L8 26L14 39L21 35L14 23L26 23Z');g.fill(p);g.stroke(p);g.restore()
 }
 const duration=4.45;
-let elapsed=still?duration:0,clock=0,wingbeat=0;
+let elapsed=still?duration:0;
 let px=0,py=0,aimX=0,aimY=0,air=still?0:1,wind=0,near=0;
 let pointer=null,drag=null,home=null,fade=-1,prior=null;
 const location={x:223,y:196,bank:-.1,scale:1.2};
@@ -370,16 +384,6 @@ $$('[data-do=ascii]').forEach(btn=>btn.onclick=()=>{
 window.addEventListener('appearance',()=>{if(scene.classList.contains('ascii'))sampleHand()});
 const prepare=()=>{if('requestIdleCallback' in window)requestIdleCallback(sampleHand,{timeout:1800})};
 if(hand.complete)prepare();else hand.addEventListener('load',prepare,{once:true});
-// The small agent mark shares the hero's wing textures and hinges.
-const mark=$('#agentMark').getContext('2d');
-let flutter=0;
-showDrawing(mark.canvas,dt=>{
-  flutter+=dt;
-  mark.clearRect(0,0,160,132);
-  butterfly(80,77,.74,.38+.46*Math.cos(6.3*flutter),.04,-.24,1,0,mark,flutter*6.3);
-  return !still
-});
-
 // The wing model passes from the fingertip to the agent. Only a short
 // section of the path is traced, leaving all text clickable underneath.
 const passage=document.createElement('canvas');

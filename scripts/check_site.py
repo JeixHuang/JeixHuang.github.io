@@ -2,7 +2,8 @@
 """Automated quality gate for the built JeixHuang.github.io static site.
 
 Verifies links, anchors, duplicate DOM IDs, dynamic data parity with data/site.json,
-illustrated studies, expandable News, SWE-Shift video, SEO/favicon hygiene, XML/JSON feeds, and strict
+illustrated studies, consistent writing covers, expandable News, SWE-Shift video,
+SEO/favicon hygiene, XML/JSON feeds, and strict
 dynamic draft/showcase exclusion.
 """
 from __future__ import annotations
@@ -110,6 +111,8 @@ class PageInspector(HTMLParser):
         self.h1_count: int = 0
         self.summaries: int = 0
         self.featured: List[str] = []
+        self.covers: Dict[str, List[str]] = {}
+        self.active_cover = ""
         self.videos: List[Dict[str, str]] = []
         self.icons: List[Dict[str, str]] = []
         self.meta_images: List[Tuple[str, str]] = []
@@ -117,6 +120,13 @@ class PageInspector(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, str]]) -> None:
         attr_map = {k: (v if v is not None else "") for k, v in attrs}
+        # Covers contain only canvas, image and SVG elements. Compare their full
+        # start tags across routes, including dimensions, palette, path data and URLs.
+        if tag == "div" and "data-post" in attr_map and "data-art" in attr_map:
+            self.active_cover = attr_map["data-post"]
+            self.covers.setdefault(self.active_cover, [])
+        if self.active_cover:
+            self.covers[self.active_cover].append(self.get_starttag_text())
         el_id = attr_map.get("id", "")
         if el_id:
             if el_id in self.ids:
@@ -143,6 +153,10 @@ class PageInspector(HTMLParser):
         for ref_attr in ("href", "src", "poster"):
             if ref_attr in attr_map:
                 self.refs.append(attr_map[ref_attr])
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "div":
+            self.active_cover = ""
 
 
 def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dict[str, int]]:
@@ -194,7 +208,7 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     if (root / "publications").exists():
         errors.append("publications/ directory must not exist in built output")
 
-    # 2. Primary routes: profile-rail, unique H1, favicon MIME, absolute og:image
+    # 2. Primary routes share a masthead, local fonts and controls.
     primary_routes = (
         "index.html",
         "projects/index.html",
@@ -209,9 +223,16 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             continue
         if page.h1_count != 1:
             errors.append(f"{route}: expected exactly 1 <h1>, found {page.h1_count}")
-        profile_class = "biography" if route == "index.html" else "profile-rail"
-        if profile_class not in page.classes:
-            errors.append(f"{route}: missing .{profile_class}")
+        for cls in ("mast", "brand", "sign", "navigation", "settings", "mail"):
+            if page.classes.count(cls) != 1:
+                errors.append(f"{route}: expected a single .{cls}")
+        if not {"top", "lang", "tone", "motion"} <= page.ids:
+            errors.append(f"{route}: missing shared controls")
+        paths = {urlparse(ref).path for ref in page.refs}
+        if not {"/assets/css/shared.css", "/assets/js/shared.js",
+                "/assets/fonts/dm-sans-latin-wght-normal.woff2",
+                "/assets/fonts/newsreader-latin-standard-normal.woff2"} <= paths:
+            errors.append(f"{route}: missing shared styles, scripts or local fonts")
         if not any(ic.get("type") == "image/jpeg" for ic in page.icons):
             errors.append(f'{route}: favicon must specify type="image/jpeg"')
         for key, val in page.meta_images:
@@ -223,13 +244,15 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     if home:
         required_ids = {
             "about-me", "research", "news", "writing", "selected-projects", "work", "studies",
-            "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand", "ink",
+            "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand",
             "arm", "key", "landscape", "rewardPlane", "posterDialog", "road",
         }
         missing_ids = required_ids - home.ids
         if missing_ids:
             errors.append(f"index.html: missing sections {sorted(missing_ids)}")
         featured = [p["slug"] for p in site_data["projects"] if p.get("featured")]
+        if "biography" not in home.classes:
+            errors.append("index.html: missing .biography")
         if home.featured != featured or home.classes.count("plates") != len(featured):
             errors.append(f"index.html: expected one illustration per featured project in order {featured}")
         expected_panels = sum(bool(item.get("references")) for item in site_data["news"])
@@ -250,6 +273,11 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
         actual_projects = projects.classes.count("project-card")
         if actual_projects != expected_projects:
             errors.append(f"projects/index.html: expected {expected_projects} .project-card entries from data/site.json, found {actual_projects}")
+        if projects.classes.count("plates") != sum(bool(p.get("home")) for p in site_data["projects"]):
+            errors.append("projects/index.html: missing interactive studies")
+        for project in site_data["projects"]:
+            if project["slug"] not in projects.ids or any(link["url"] not in projects.refs for link in project["links"]):
+                errors.append(f"projects/index.html: lost an anchor or resource for {project['slug']}")
         has_swe_shift = any(p.get("slug") == "swe-shift" and p.get("video_url") for p in site_data.get("projects", []))
         if has_swe_shift:
             if len(projects.videos) < 1:
@@ -272,8 +300,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     if blog_idx:
         if blog_idx.classes.count("post-card") < 1 or blog_idx.classes.count("post-excerpt") < 1:
             errors.append("blog/index.html: missing .post-card or .post-excerpt")
-        if "writing-grid" not in blog_idx.classes or "art-svg" not in blog_idx.classes:
-            errors.append("blog/index.html: expected compact .writing-grid with .art-svg card artwork")
+        if "writing-grid" not in blog_idx.classes or len(blog_idx.covers) != blog_idx.classes.count("post-card"):
+            errors.append("blog/index.html: expected one shared illustration per post")
         if "/blog/why-the-blog/" not in blog_idx.refs:
             errors.append("blog/index.html: missing link to /blog/why-the-blog/")
 
@@ -285,13 +313,20 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
 
     why_post = pages.get(root / "blog/why-the-blog/index.html")
     if why_post:
-        for cls in ("article-main", "toc-nav", "toc-indicator", "profile-rail"):
+        for cls in ("article-main", "article-body", "reading-tools"):
             if cls not in why_post.classes:
                 errors.append(f"blog/why-the-blog/index.html: missing .{cls}")
         if "citation" not in why_post.ids:
             errors.append("blog/why-the-blog/index.html: missing #citation BibTeX section")
-        if not (root / "blog/why-the-blog/why-the-blog.png").exists():
-            errors.append("blog/why-the-blog/why-the-blog.png: missing cover asset")
+        poster = "/blog/why-the-blog/book.png"
+        if poster not in why_post.refs or ("og:image", HOST + poster) not in why_post.meta_images:
+            errors.append("blog/why-the-blog/: link preview and canvas fallback must use the book")
+        tags = why_post.covers.get("why-the-blog", [])
+        if not tags or 'data-art="book"' not in tags[0] or not any(tag.startswith("<canvas ") for tag in tags):
+            errors.append("blog/why-the-blog/: expected the live book illustration")
+        for page in (home, blog_idx, why_post):
+            if page and any(urlparse(url).path.endswith("why-the-blog.png") for url in page.refs):
+                errors.append("Why the blog still displays the old image")
 
     # 6. Auxiliary files (RSS, JSON, sitemap, robots, .nojekyll)
     for aux in ("blog/rss.xml", "blog/posts.json", "sitemap.xml", "robots.txt", ".nojekyll"):
@@ -318,8 +353,22 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             posts_data = json.loads((root / "blog/posts.json").read_text(encoding="utf-8"))
             if not isinstance(posts_data, list) or len(posts_data) < 1:
                 errors.append("blog/posts.json: expected non-empty JSON array")
-            elif home and posts_data[0]["permalink"] not in home.refs:
-                errors.append("index.html: missing latest published post")
+            else:
+                for index, post in enumerate(posts_data):
+                    slug = post["slug"]
+                    article_path = root / post["permalink"].lstrip("/") / "index.html"
+                    article = pages.get(article_path)
+                    surfaces = [blog_idx, article]
+                    if index == 0:
+                        surfaces.append(home)
+                    for page in surfaces:
+                        if not page or not article or not article.covers.get(slug) or page.covers.get(slug) != article.covers[slug]:
+                            errors.append(f"{slug}: cover does not match across reading surfaces")
+                            break
+                        if page is not article and post["permalink"] not in page.refs:
+                            errors.append(f"{slug}: missing link to published post")
+                        if not any(urlparse(ref).path == "/assets/js/covers.js" for ref in page.refs):
+                            errors.append(f"{slug}: missing shared cover script")
         except json.JSONDecodeError as exc:
             errors.append(f"blog/posts.json: invalid JSON ({exc})")
 
@@ -345,7 +394,7 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             if sc.h1_count != 1:
                 errors.append(f"preview/html-post-showcase/index.html: expected 1 <h1>, found {sc.h1_count}")
             for cls in (
-                "profile-rail", "article-main", "toc-nav", "toc-indicator",
+                "mast", "article-main", "toc-nav", "toc-indicator",
                 "x-card", "media-stage", "viz", "seg-toggle", "preset-grid", "fn-ref",
             ):
                 if cls not in sc.classes:

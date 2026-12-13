@@ -1,39 +1,7 @@
 'use strict';
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
-const root=document.documentElement;
-const bound=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
-const mix=(a,b,t)=>a+(b-a)*t;
-const ease=t=>{t=bound(t);return t*t*(3-2*t)};
-const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-const night=()=>root.dataset.tone==='ink';
-const locale=()=>root.lang==='zh-CN';
-const {sin,cos,PI}=Math;
-const smoother=t=>{t=bound(t);return t*t*t*(10+t*(-15+6*t))};
-const damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k));
-// Share preferences with Projects and Blog. The head restores them before first paint.
-let still=root.dataset.motion==='reduced', raf=0, last=null;
-function savePreference(key,value){
-  try{localStorage.setItem(key,value)}catch{}
-}
-function hasMotionChoice(){
-  try{return localStorage.getItem('jeix-motion')!==null}catch{return false}
-}
-// All four figures can also be viewed in the original tactile materials.
-let solid=false;
-const medium=$('#medium');
-function syncMedium(){
-  medium.setAttribute('aria-pressed',String(solid));root.classList.toggle('solid',solid);
-  medium.querySelector('.en').textContent=solid?'Line art':'3D view';
-  medium.querySelector('.zh').textContent=solid?'线稿':'立体';
-  medium.title=locale()?(solid?'恢复线稿，在作品上悬停可单独预览':'全部切换为立体渲染'):(solid?'Restore line art and hover previews':'Show all works in 3D');
-  medium.setAttribute('aria-label',medium.title);
-}
-medium.onclick=()=>{
-  solid=!solid;syncMedium();window.dispatchEvent(new Event('medium'));repaint()
-};
 // A plate owns one continuous value. Switching material never restarts a
 // simulation, replaces a control or changes the global rendering preference.
-const finishes=new Map(),changing=new Set();
+const changing=new Set();
 const materialOf=plate=>finishes.get(plate)?.value??Number(solid);
 let preview=null;
 function requestFinish(layer){
@@ -50,7 +18,7 @@ function inspect(layer){
   const prev=preview;preview=layer;
   requestFinish(prev);requestFinish(layer)
 }
-function develop(dt){
+develop=function(dt){
   for(const layer of changing){
     const {plate,goal}=layer;
     let step=dt;
@@ -70,12 +38,13 @@ function develop(dt){
     for(const job of layer.jobs)job.active=true
   }
   return changing.size>0
-}
+};
 let keyboard=false;
-for(const article of $$('.studies article')){
+for(const article of $$('.studies article, .project-card')){
   const plate=article.querySelector('.plates');
   if(!plate)continue;
-  const layer={plate,jobs:[],value:0,velocity:0,goal:0,wait:0};
+  const layer={plate,jobs:[],value:+solid,velocity:0,goal:+solid,wait:0};
+  if(solid)plate.style.setProperty('--material','1');
   finishes.set(plate,layer);
   function point(e){
     if(!e.isPrimary||e.pointerType==='touch')return;
@@ -96,57 +65,15 @@ for(const article of $$('.studies article')){
 window.addEventListener('keydown',e=>{if(e.key==='Tab')keyboard=true},true);
 window.addEventListener('pointerdown',e=>{
   keyboard=false;
-  if(e.pointerType==='touch'||!e.target.closest('.studies article'))inspect(null)
+  if(e.pointerType==='touch'||!e.target.closest('.studies article, .project-card'))inspect(null)
 },true);
 window.addEventListener('pointermove',e=>{
-  if(keyboard&&e.pointerType!=='touch'&&!e.target.closest('.studies article')){keyboard=false;inspect(null)}
+  if(keyboard&&e.pointerType!=='touch'&&!e.target.closest('.studies article, .project-card')){keyboard=false;inspect(null)}
 },{passive:true});
 window.addEventListener('blur',()=>inspect(null));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)inspect(null)});
 window.addEventListener('medium',()=>{for(const layer of finishes.values())requestFinish(layer)});
 
-const drawings=new Map();
-const observer=new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries){
-    const job=drawings.get(target);
-    job.visible=isIntersecting; job.fresh=true;
-    if(isIntersecting)job.active=true;
-  }
-  wake();
-});
-function showDrawing(el,paint){
-  const job={paint,visible:false,fresh:true,active:true};
-  drawings.set(el,job);
-  finishes.get(el.closest('.plates'))?.jobs.push(job);
-  observer.observe(el);
-  paint(0);
-}
-function wake(el){
-  if(drawings.has(el))drawings.get(el).active=true;
-  if(!raf&&!document.hidden)raf=requestAnimationFrame(tick);
-}
-function tick(now){
-  raf=0;
-  const dt=last===null?0:bound((now-last)/1000,0,.064);last=now;
-  let pending=develop(dt);
-  for(const job of drawings.values()){
-    if(!job.visible||!job.active)continue;
-    job.active=job.paint(still||job.fresh?0:dt);
-    job.fresh=false;
-    pending=job.active||pending;
-  }
-  if(pending&&!still)wake();else last=null;
-}
-function repaint(){
-  for(const job of drawings.values())job.active=true;
-  wake()
-}
-function nearby(el,init){
-  const io=new IntersectionObserver(entries=>{
-    if(entries.some(o=>o.isIntersecting)){io.disconnect();init()}
-  },{rootMargin:'260px 0px'});
-  io.observe(el)
-}
 // Each announcement is independent. The panel retains keyboard focus on the
 // summary, and reverses smoothly even if the reader toggles it mid-animation.
 for(const details of $$('.note details')){
@@ -181,20 +108,7 @@ for(const details of $$('.note details')){
   window.addEventListener('appearance',()=>{if(running)finish()});
 }
 
-function label(id,en,zh){const el=$(id);el.title=locale()?zh:en;el.setAttribute('aria-label',el.title)}
-function controls(){
-  syncMedium();
-  root.dataset.locale=locale()?'zh':'en';
-  root.dataset.theme=night()?'dark':'light';
-  root.style.colorScheme=root.dataset.theme;
-  root.dataset.motion=still?'reduced':'active';
-  root.toggleAttribute('data-still',still);
-  $('#motion').setAttribute('aria-pressed',String(still));
-  $('#tone').setAttribute('aria-pressed',String(night()));
-  label('#lang','切换为中文','Switch to English');
-  label('#motion',still?'Resume motion':'Pause motion',still?'开启动效':'暂停动效');
-  label('#tone',night()?'Light mode':'Dark mode',night()?'浅色模式':'深色模式');
-  label('#replay','Replay flight','重播飞行');
+function galleryLabels(){
   label('#keycap','Press Shift to compare clean and shifted workspaces','按 Shift 切换工作区状态');
   label('#grab','Replay the two-step task','重播两步任务');
   for(const nav of $$('#work .paging')){
@@ -204,48 +118,15 @@ function controls(){
   $('#tabletop').setAttribute('aria-label',locale()?'机械臂模拟演示':'Robot use simulation');
   $('#road').setAttribute('aria-label',locale()?'路线示意':'Route illustration');
   label('#rewardPlane','Drag the reward or use arrow keys','拖动奖励球或按方向键移动');
+  if(!$('#stage'))return;
+  label('#replay','Replay flight','重播飞行');
   label('#posterClose','Close poster','关闭海报');
   label('#ascii','Switch the hand between ceramic and ASCII','在陶瓷和字符画之间切换');
   $('#stage').setAttribute('aria-label',locale()?'点击重播，或拖动蝴蝶':'Click to replay, or drag the butterfly');
-  $('meta[name=theme-color]').content=night()?'#16181c':'#fbfaf7';
-  window.dispatchEvent(new Event('appearance'));repaint()
 }
-$('#lang').onclick=()=>{
-  root.lang=locale()?'en-US':'zh-CN';controls();
-  savePreference('jeix-locale',root.dataset.locale)
-};
-$('#tone').onclick=()=>{
-  root.dataset.tone=night()?'paper':'ink';controls();
-  savePreference('jeix-theme-choice',root.dataset.theme)
-};
-$('#motion').onclick=()=>{
-  still=!still;controls();savePreference('jeix-motion',still?'off':'on')
-};
-reduced.addEventListener('change',e=>{if(!hasMotionChoice()){still=e.matches;controls()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else{last=null;wake()}});
-controls();
+window.addEventListener('appearance',galleryLabels);
+galleryLabels();
 
-// Reusable pen and wash for the four live illustrations.
-function inkPalette(){
-  return night()?
-    {pen:'#bfd0ec',black:'#e8edfe',blue:'#81adff',light:'#3f5c8a',mid:'#6692d4',paper:'#16181c',wash:'#1e2d45',glint:'#91c4ff',warm:'#ff8758'}:
-    {pen:'#203959',black:'#16202f',blue:'#174dc8',light:'#b0c2e1',mid:'#7595c9',paper:'#fbfaf7',wash:'#e2ebfd',glint:'#4e89fb',warm:'#f45a27'}
-}
-function plotter(g){
-  function path(d,stroke,width=1.8,fill){
-    const p=typeof d==='string'?new Path2D(d):d;
-    if(fill){g.fillStyle=fill;g.fill(p)}
-    if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke(p)}
-  }
-  function poly(points,col,w,fill,closed=false){
-    const p=new Path2D();for(const xy of points)p.lineTo(...xy);
-    if(closed)p.closePath();path(p,col,w,fill)
-  }
-  function circle(x,y,r,col,w,fill,h=r){
-    const p=new Path2D();p.ellipse(x,y,r,h,0,0,PI*2);path(p,col,w,fill)
-  }
-  return {path,poly,circle}
-}
 function paperLayer(parent,w,h,name){
   const c=document.createElement('canvas');
   c.width=w*2;c.height=h*2;c.setAttribute('aria-hidden','true');
