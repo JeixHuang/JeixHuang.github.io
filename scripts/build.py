@@ -1362,7 +1362,7 @@ def page_assets(page: str) -> str:
     if page != "home":
         styles.append("site")
         scripts.append("site")
-    if page in ("home", "writing"):
+    if page == "writing":
         scripts.append("covers")
     if page == "home":
         scripts.extend(["home/folio-art", "home/folio-play", "home/folio-extra", "home/folio"])
@@ -1479,11 +1479,8 @@ def render_nav(data: Dict[str, Any], section: str) -> str:
         "masthead",
         name=esc(data["profile"]["name"]),
         home_url="#top" if home else "/",
-        work_url="#work" if home else "/projects/",
-        writing_url="#writing" if home else "/blog/",
-        news_url="#news" if home else "/#news",
-        work_current=' aria-current="page"' if section == "projects" else "",
-        writing_current=' aria-current="page"' if section == "blog" else "",
+        index_url="#work" if home else "/#work",
+        blog_current=' aria-current="page"' if section == "blog" else "",
         motion="" if home else partial("motion"),
     )
 
@@ -1499,7 +1496,7 @@ def localized(en: str, zh: str) -> str:
 
 
 def render_post_art(post: Dict[str, Any]) -> str:
-    """One cover per post, shared verbatim by the front page, archive and article."""
+    """One cover per post, shared verbatim by the blog index and article."""
     slug = post["slug"]
     cover = post["cover_url"]
     style = post["art_style"]
@@ -1558,57 +1555,25 @@ def render_post_card(post: Dict[str, Any]) -> str:
       </article>"""
 
 
-def render_news(items: List[Dict[str, Any]]) -> str:
-    """Keep announcements readable without JS. Each paper opens in its own link."""
-    rows = []
-    previous = None
-    arrow = '<svg class="icon" aria-hidden="true"><use href="#out"/></svg>'
-    chevron = '<svg class="icon" aria-hidden="true"><use href="#down"/></svg>'
-    for item in sorted(items, key=lambda entry: entry["month"], reverse=True):
-        date = dt.date.fromisoformat(item["month"] + "-01")
-        year_break = " new-year" if previous and date.year != previous else ""
-        previous = date.year
-        label = (
-            f'<time datetime="{date:%Y-%m}"><span class="en">{date:%b %Y}</span>'
-            f'<span class="zh">{date:%Y.%m}</span></time>'
-            f'<span><span class="en">{item["html_en"]}</span>'
-            f'<span class="zh">{item["html_zh"]}</span></span>'
-        )
-        if item.get("references"):
-            links = []
-            for ref in item["references"]:
-                title = esc(ref["title"])
-                if ref.get("title_zh"):
-                    title = f'<span class="en">{title}</span><span class="zh">{esc(ref["title_zh"])}</span>'
-                links.append(
-                    f'<a href="{esc(ref["url"])}" target="_blank" rel="noopener noreferrer">{title} {arrow}</a>'
-                )
-            body = (
-                f'<details><summary>{label}{chevron}</summary>'
-                f'<div class="references"><div>{"".join(links)}</div></div></details>'
-            )
-        else:
-            external = "" if item["url"].startswith("/") else ' target="_blank" rel="noopener noreferrer"'
-            body = f'<a href="{esc(item["url"])}"{external}>{label} {arrow}</a>'
-        rows.append(f'<li class="note news-item{year_break}">{body}</li>')
-    return "\n".join(rows)
-
-
-def render_study(project: Dict[str, Any]) -> str:
+def render_study(project: Dict[str, Any], paper_titles: Dict[str, str]) -> str:
     """Render the featured captions and resource links before the index loads."""
     home = project["home"]
+    links = {link["label_en"].lower(): link["url"] for link in project["links"]}
+    work_url = links.get("website") or links.get("dial") or project["primary_url"]
     template = HOME_DIR / (home["id"] + ".html")
     return template.read_text(encoding="utf-8").format(
         slug=esc(project["slug"]),
         work_id=esc(home["id"]),
-        links={link["label_en"].lower(): esc(link["url"]) for link in project["links"]},
+        work_url=esc(work_url),
+        title=esc(paper_titles.get(work_url, project["title"])),
+        links={key: esc(url) for key, url in links.items()},
         video=esc(project.get("video_url")),
         summary_en=esc(home["en"]),
         summary_zh=esc(home["zh"]),
     )
 
 
-def render_folio_data(data: Dict[str, Any]) -> str:
+def render_folio_data(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
     """Fail the build if a curated illustration loses its source in site.json."""
     projects = {project["slug"]: project for project in data["projects"]}
     required_links = {
@@ -1630,8 +1595,8 @@ def render_folio_data(data: Dict[str, Any]) -> str:
     if not projects["swe-shift"].get("video_url"):
         raise ValueError("Folio: missing SWE-Shift video URL")
 
-    news = data["news"]
-    refs = [ref for item in news for ref in item.get("references", []) if ref.get("url")]
+    news = [item for item in data["news"] if item.get("references")]
+    refs = [ref for item in news for ref in item["references"] if ref.get("url")]
     for name in ("TIDE", "BlackDAN", "Medical MLLM Is Vulnerable"):
         if not any(ref["title"].startswith(name + ":") for ref in refs):
             raise ValueError(f"Folio: missing News paper reference for {name}")
@@ -1640,12 +1605,18 @@ def render_folio_data(data: Dict[str, Any]) -> str:
     missing_papers = papers - {ref["url"] for ref in refs if ref.get("title")}
     if missing_papers:
         raise ValueError(f"Folio: missing News paper titles for {sorted(missing_papers)}")
-    if not any(item.get("url", "").endswith("/why-the-blog/") for item in news):
-        raise ValueError("Folio: missing News link to Why the blog")
+
+    # Use the blog's published order. Keep article bodies and private build fields out of the index.
+    fields = (
+        "slug", "permalink", "title", "title_zh", "summary", "summary_zh",
+        "date_en", "date_zh", "reading_minutes", "cover_url",
+    )
+    entries = [{**{key: post[key] for key in fields}, "date": post["date_iso"]} for post in posts]
 
     # Escape '<' so a caption cannot close the JSON script element.
     return json.dumps(
-        {"news": news, "projects": data["projects"]}, ensure_ascii=False, separators=(",", ":"),
+        {"news": news, "projects": data["projects"], "posts": entries},
+        ensure_ascii=False, separators=(",", ":"),
     ).replace("<", "\\u003c")
 
 
@@ -1672,9 +1643,13 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
             f'{ICONS[key]}<span>{label}</span></a>'
         )
 
-    folio_data = render_folio_data(data)
-    works = [render_study(project) for project in data["projects"] if project.get("featured")]
-    latest = posts[0] if posts else {}
+    folio_data = render_folio_data(data, posts)
+    paper_titles = {
+        ref["url"]: ref["title"]
+        for item in data["news"] for ref in item.get("references", [])
+        if ref.get("url") and ref.get("title")
+    }
+    works = [render_study(project, paper_titles) for project in data["projects"] if project.get("featured")]
     name = esc(profile["name"])
     parts = name.split()
     if len(parts) > 2:
@@ -1692,12 +1667,6 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
         works="\n".join(works),
         folio_data=folio_data,
         medium=partial("medium"),
-        post_url=esc(latest.get("permalink", "/blog/")),
-        post_art=render_post_art(latest) if latest else "",
-        post_title=localized(latest.get("title", "Writing"), latest.get("title_zh", "")),
-        post_en=esc(latest.get("summary")),
-        post_zh=esc(latest.get("summary_zh") or latest.get("summary")),
-        news=render_news(data["news"]),
     )
     return head + "\n" + body
 

@@ -1,5 +1,5 @@
 'use strict';
-// The homepage, writing index and article share this exact drawing and clock.
+// The blog index and article share this exact drawing and clock.
 for(const canvas of $$('[data-art="book"] canvas')){
   // The destination snapshot of a view transition must already contain the correct print.
   const box=canvas.getBoundingClientRect();

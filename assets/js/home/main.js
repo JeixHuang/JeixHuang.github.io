@@ -74,40 +74,6 @@ window.addEventListener('blur',()=>inspect(null));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)inspect(null)});
 window.addEventListener('medium',()=>{for(const layer of finishes.values())requestFinish(layer)});
 
-// Each announcement is independent. The panel retains keyboard focus on the
-// summary, and reverses smoothly even if the reader toggles it mid-animation.
-for(const details of $$('.note details')){
-  const summary=details.querySelector('summary'),panel=details.querySelector('.references');
-  let running=null,expanded=details.open;
-  function finish(){
-    if(running)running.cancel();
-    running=null;details.open=expanded;panel.inert=false;
-    details.classList.remove('leaving')
-  }
-  function display(){
-    const from=panel.getBoundingClientRect().height;
-    if(running)running.cancel();
-    details.open=true;
-    details.classList.toggle('leaving',!expanded);
-    const to=expanded?panel.firstElementChild.getBoundingClientRect().height:0;
-    panel.inert=!expanded;
-    if(still||!panel.animate||Math.abs(to-from)<1)return finish();
-    const motion=panel.animate([
-      {height:from+'px',opacity:from?1:0},
-      {height:to+'px',opacity:expanded?1:0}
-    ],{duration:expanded?335:235,easing:'cubic-bezier(.22,.71,.24,1)',fill:'both'});
-    running=motion;
-    motion.onfinish=()=>{if(motion===running)finish()}
-  }
-  summary.addEventListener('click',e=>{
-    e.preventDefault();expanded=!expanded;display()
-  });
-  details.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&expanded){expanded=false;summary.focus({preventScroll:true});display()}
-  });
-  window.addEventListener('appearance',()=>{if(running)finish()});
-}
-
 function galleryLabels(){
   if(!$('#stage')){
     label('#keycap','Press Shift to compare clean and shifted workspaces','按 Shift 切换工作区状态');

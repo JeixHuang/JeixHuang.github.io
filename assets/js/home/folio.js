@@ -2,8 +2,8 @@
 (() => {
 'use strict';
 
-const work=$('#work'), works=$('#works'), topicSelect=$('#topics');
-const {news,projects}=JSON.parse($('#folio-data').textContent);
+const work=$('#work'), works=$('#works'), guide=work.querySelector('.guide'), topicSelect=$('#topics');
+const {news,projects,posts=[]}=JSON.parse($('#folio-data').textContent);
 const bySlug=Object.fromEntries(projects.map(project=>[project.slug,project]));
 const linksOf=project=>Object.fromEntries(project.links.map(link=>[link.label_en,link.url]));
 const swe=bySlug['swe-shift'], mind=bySlug.mindrl, omni=bySlug['mind-omni'];
@@ -12,12 +12,17 @@ const music=bySlug['awesome-vision-to-music'], lab=bySlug.aisafetylab;
 const refs=news.flatMap(item=>item.references||[]).filter(ref=>ref.url&&ref.title);
 const paper=name=>refs.find(ref=>ref.title.startsWith(name+':'));
 const dial=linksOf(omni).DIAL;
-const essay=news.find(item=>item.url?.endsWith('/why-the-blog/'));
 const text=(en,zh)=>locale()?zh:en;
 const esc=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 
 // Each work has one drawing. Papers and projects can point to the same work.
 const entries={
+  robot:{
+    name:robot.title, topic:'physical', project:'Collection',
+    desc:'A collection of papers, code and demos on agents that use robots as tools.',
+    zh:robot.home?.zh,
+    links:{Collection:linksOf(robot).Website, GitHub:robot.primary_url}
+  },
   swe:{
     name:swe.title, topic:'agents', project:'Benchmark', venue:'Preprint · 2026',
     desc:'All 17 coding agents solved fewer tasks when the workspace changed mid-task.',
@@ -30,23 +35,17 @@ const entries={
     zh:'面对同一个奖励，不同的生成策略该如何学习？',
     links:{OpenReview:mind.primary_url, Poster:linksOf(mind).Poster}
   },
-  blog:{
-    name:'Why the blog', topic:'notes', post:'Jan 29, 2026 · 1 min',
-    desc:'A place for open questions, experiments, and the details that never make it into a paper.',
-    zh:'有些问题得写下来才能想清楚。这里记录研究中的疑问、开源实验，以及论文里写不下的实现细节。',
-    links:{'Read essay':essay.url}
-  },
+  // The blog archive already supplies published posts newest first. Only
+  // the introductory essay owns the book animation and its margin note.
+  ...Object.fromEntries(posts.map(post=>[
+    post.slug==='why-the-blog'?'blog':'post-'+post.slug,
+    {name:post.title, topic:'notes', post, desc:post.summary, zh:post.summary_zh, links:{'Read essay':post.permalink}}
+  ])),
   dial:{
     name:'DIAL', topic:'physical', venue:'Preprint · 2026',
     desc:'At the same junction, different intentions call for different routes.',
     zh:omni.home?.zh,
     links:{Paper:dial, 'Mind-Omni':omni.primary_url}
-  },
-  robot:{
-    name:robot.title, topic:'physical', project:'Collection',
-    desc:'A collection of papers, code and demos on agents that use robots as tools.',
-    zh:robot.home?.zh,
-    links:{Collection:linksOf(robot).Website, GitHub:robot.primary_url}
   },
   tide:{
     name:'TIDE', topic:'models', venue:'AAAI 2026',
@@ -96,7 +95,7 @@ const types={all:'All',papers:'Papers',blog:'Blog',code:'Code',projects:'Project
 const zh={
   'Coding agents':'编程智能体','Physical AI':'物理智能','Generative models':'生成模型','AI safety':'AI 安全','Life & writing':'生活与写作',
   All:'全部',Papers:'论文',Blog:'博客',Code:'代码',Projects:'项目',Paper:'论文',Project:'项目',
-  'Preprint · 2026':'预印本 · 2026','Jan 29, 2026 · 1 min':'2026 年 1 月 29 日 · 1 分钟',
+  'Preprint · 2026':'预印本 · 2026',
   'Project series':'系列项目',Collection:'合集',Model:'模型',Framework:'框架',
   Video:'视频',Results:'实验结果',Poster:'海报','Read essay':'阅读原文','DIAL paper':'DIAL 论文',Workshop:'研讨会'
 };
@@ -104,9 +103,9 @@ const local=label=>text(label,zh[label]||label);
 const select={
   all:()=>true,papers:e=>e.venue,blog:e=>e.post,code:e=>e.links.Code,projects:e=>e.project
 };
-const order=Object.keys(entries),size=4;
-// Preserve links from the biography and the earlier gallery. The blog filter
-// uses #blog, while the homepage's Writing section keeps #writing.
+const order=Object.keys(entries),size=10;
+// Keep bookmarks to the former homepage sections and individual works usable.
+const aliases={publications:'papers',writing:'blog',news:'all',studies:'all','selected-projects':'all'};
 const anchors={swe:'swe',mind:'mindrl',dial:'dial',robot:'robot'};
 let current,lastRead;
 function address({type='all',page=1,topic=''}={}){
@@ -119,14 +118,15 @@ function readLocation(){
   const [path,search]=location.hash.slice(1).split('?');
   const params=new URLSearchParams(search);
   const item=order.find(id=>anchors[id]===path);
-  const filter=Object.hasOwn(types,path)||path==='publications';
-  const type=filter?(path==='publications'?'papers':path):'all';
+  const section=Object.hasOwn(aliases,path)?aliases[path]:path;
+  const filter=Object.hasOwn(types,section);
+  const type=filter?section:'all';
   const available=order.filter(id=>select[type](entries[id]));
   const topics=new Set(available.map(id=>entries[id].topic));
   const choice=filter&&params.get('topic');
   const topic=topics.has(choice)?choice:'';
   const filtered=available.filter(id=>!topic||entries[id].topic===topic);
-  const pages=Math.ceil(filtered.length/size);
+  const pages=Math.max(1,Math.ceil(filtered.length/size));
   const requested=item?Math.floor(order.indexOf(item)/size)+1:parseInt(params.get('page'),10)||1;
   const page=Math.min(pages,Math.max(1,requested));
   return {type,topic,page,pages,topics,filtered,item,filter,path};
@@ -136,12 +136,22 @@ const outbound='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10l8-8M2
 function external(url,label,attrs=''){
   return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${attrs}>${label}</a>`;
 }
+function illustration(id,post){
+  if(!post || id==='blog'){
+    return `<div class="work-art" data-key="${id}">${window.workArt?.(id)||''}</div>`;
+  }
+  const cover=post.cover_url?`<img loading="lazy" src="${esc(post.cover_url)}" alt="">`:guide.querySelector('.leaves').outerHTML;
+  return `<div class="work-art post-cover">${cover}</div>`;
+}
 function row(id){
   const {type,topic}=current,e=entries[id];
   const links=Object.entries(e.links);
+  // Paper titles stay the same even when the Code tab promotes the repository.
+  const heading=e.venue?refs.find(ref=>ref.url===links[0][1]).title:text(e.name,e.post?.title_zh||e.name);
+  const alias=e.venue && !heading.startsWith(e.name)?`<span>${esc(e.name)}</span>`:'';
+  const detail=e.post?text(`${e.post.date_en} · ${e.post.reading_minutes} min`,`${e.post.date_zh} · ${e.post.reading_minutes} 分钟`):local(e.venue||e.project);
   if(type==='code') links.sort(([a],[b])=>Number(b==='Code')-Number(a==='Code'));
   const primary=links[0][1];
-  const heading=type==='papers'?refs.find(ref=>ref.url===primary).title:e.name;
   const category=e.post?'Blog':type==='code'?'Code':type==='projects'?'Project':e.venue?'Paper':'Project';
   const tag=topic===e.topic;
   const tagLink=address({...current,topic:tag?'':e.topic,page:1});
@@ -151,14 +161,14 @@ function row(id){
       label==='Results'?` data-results aria-label="${text('Results in Table 2','表 2 中的实验结果')}"`:'';
     return external(url,local(label)+outbound,attrs);
   });
-  return `<article class="work-row${id===lastRead?' marked':''}" data-id="${id}"${anchors[id]?' id="'+anchors[id]+'"':''}>
-    <div class="work-art" data-key="${id}">${window.workArt?.(id)||''}</div>
+  return `<article class="work-row${id===lastRead?' marked':''}" data-id="${esc(id)}"${anchors[id]?' id="'+anchors[id]+'"':''}>
+    ${illustration(id,e.post)}
     <div>
       <div class="meta">
         <a class="topic" href="${tagLink}" ${tag?'aria-current="true"':''} aria-label="${tag?text('Clear topic','清除主题'):text('Filter by','按主题筛选')} ${theme}">${theme}</a>
-        <span>${local(category)}</span><span>${local(e.venue||e.post||e.project)}</span>
+        <span>${local(category)}</span>${alias}<span>${esc(detail)}</span>
       </div>
-      <h3>${external(primary,esc(heading))}</h3>
+      <h3${e.venue?' lang="en" class="formal"':''}>${external(primary,esc(heading))}</h3>
       <p>${esc(text(e.desc,e.zh||e.desc))}</p>
       <div class="links">${actions.join('')}</div>
     </div>
@@ -196,7 +206,7 @@ function render(next,changed=false){
   const focused=document.activeElement;
   $('#types').setAttribute('aria-label',text('Filter by type','按类型筛选'));
   topicSelect.setAttribute('aria-label',text('Filter by topic','按主题筛选'));
-  $('#turn').setAttribute('aria-label',text('Turn page','翻页'));
+  $('#turn').setAttribute('aria-label',text(`Page ${page} of ${pages}`,`第 ${page} 页，共 ${pages} 页`));
   $('#pages').setAttribute('aria-label',text('Pages','选择页码'));
   works.setAttribute('aria-label',text('Works','作品'));
   $('#types').innerHTML=Object.entries(types).map(([key,label])=>{
@@ -206,32 +216,34 @@ function render(next,changed=false){
   topicSelect.innerHTML=`<option value="">${text('All topics','所有主题')}</option>`+Object.entries(themes)
     .filter(([key])=>topics.has(key)).map(([key,label])=>`<option value="${key}">${local(label)}</option>`).join('');
   topicSelect.value=topic;
+  topicSelect.disabled=!topics.size;
   topicSelect.parentNode.dataset.label=topicSelect.selectedOptions[0].textContent;
   const range=end===start+1?String(end):`${start+1}–${end}`;
-  $('#range').innerHTML=filtered.length>1?`<b>${range}</b> ${text('of','/')} ${filtered.length}`:text('1 item','1 项');
+  $('#range').innerHTML=filtered.length>1?`<b>${range}</b> ${text('of','/')} ${filtered.length}`:
+    filtered.length?text('1 item','1 项'):text('0 items','0 项');
   $('#turn').innerHTML=navigation(true);
   $('#pages').innerHTML=navigation(false);
-  $('#pages').hidden=pages<2;
-  works.classList.toggle('formal',type==='papers');
+  $('#turn').hidden=$('#pages').hidden=pages<2;
+  const more=work.querySelector('.folio-footer .more');
+  const reading=type==='blog'||topic==='notes';
+  more.href=reading?'/blog/':'/projects/';
+  more.querySelector('.en').textContent=reading?'Blog archive':'All projects';
+  more.querySelector('.zh').textContent=reading?'博客归档':'所有项目';
   clearPlayers();
   window.workPlay?.clear();
   window.storyPlates?.clear();
-  works.innerHTML=filtered.slice(start,end).map(row).join('');
-  for(const plate of works.querySelectorAll('.work-art')){
+  works.innerHTML=filtered.slice(start,end).map(row).join('')||
+    `<p class="empty">${text('No posts yet.','暂无文章。')}</p>`;
+  for(const plate of works.querySelectorAll('.work-art[data-key]')){
     window.workPlay?.mount(plate,plate.dataset.key);
     window.storyPlates?.mount(plate,plate.dataset.key);
     addPlayer(plate);
   }
   if(changed){
     if(focused!==topicSelect) works.focus({preventScroll:true});
-    if(!still && !hidden()){
-      const turn=type===before.type && topic===before.topic ? Math.sign(page-before.page) : 0;
-      const start=turn?'translateX('+turn*8+'px)':'translateY(5px)';
-      [...works.children].forEach((row,i)=>row.animate(
-        [{opacity:.38,transform:start},{opacity:1,transform:'none'}],
-        {duration:260,delay:i*25,fill:'backwards',easing:'cubic-bezier(.22,.72,.21,1)'}
-      ));
-    }
+    const turn=type===before.type && topic===before.topic ? Math.sign(page-before.page) : 0;
+    const start=turn?'translateX('+turn*8+'px)':'translateY(5px)';
+    for(const p of players.values()) p.enter=start;
   }
   setupMotion();
 }
@@ -239,13 +251,13 @@ function render(next,changed=false){
 function followLocation(){
   const next=readLocation();
   const {path,item,filter,type,topic,page}=next;
-  if(current && path && !filter && !item && !['work','studies','selected-projects'].includes(path))return;
+  if(current && path && !filter && !item && path!=='work')return;
   if(!current || type!==current.type || topic!==current.topic || page!==current.page){
     render(next,!!current && filter);
   }
   // Let native anchors and history restoration handle the rest of the homepage.
   if(item) document.getElementById(anchors[item]).scrollIntoView({block:'start'});
-  else if(filter||path==='studies') work.scrollIntoView({block:'start'});
+  else if(filter) work.scrollIntoView({block:'start',behavior:'instant'});
 }
 
 // Time belongs to the visible plate, so returning to a scrolled-off scene
@@ -309,11 +321,20 @@ function playVisible(){
   if(any&&!frame) frame=requestAnimationFrame(tick);
   if(!any&&frame){cancelAnimationFrame(frame);frame=0}
 }
-const inView=new IntersectionObserver(entries=>{
+function onVisibility(entries){
+  let delay=0;
   for(const entry of entries){
     const p=players.get(entry.target);
     if(!p) continue;
     p.visible=entry.isIntersecting && entry.intersectionRatio>0;
+    if(p.enter && p.visible && !still && !hidden()){
+      p.row.animate(
+        [{opacity:.38,transform:p.enter},{opacity:1,transform:'none'}],
+        {duration:260,delay,fill:'backwards',easing:'cubic-bezier(.22,.72,.21,1)'}
+      );
+      delay+=25;
+    }
+    p.enter=null;
     // If a transition left the viewport, return with the requested finish.
     if(!p.visible && p.material!==p.goal){
       p.material=p.goal;
@@ -322,7 +343,18 @@ const inView=new IntersectionObserver(entries=>{
     }
   }
   playVisible();
-},{threshold:[0,.0001]});
+}
+// Subtract the sticky guide from the area where illustrations can actually play.
+let inView;
+function measureGuide(){
+  const top=getComputedStyle(guide).position==='sticky'?guide.offsetHeight:0;
+  work.style.setProperty('--guide-height',top+'px');
+  inView?.disconnect();
+  inView=new IntersectionObserver(onVisibility,{threshold:[0,.0001],rootMargin:`-${top}px 0px 0px`});
+  for(const el of players.keys()) inView.observe(el);
+}
+measureGuide();
+new ResizeObserver(measureGuide).observe(guide,{box:'border-box'});
 // One row owns the controls. Revealing it never advances or resets a scene.
 const actionGroups='.wp-actions,.story-controls,.wp-pair,.wp-policies';
 const playerFor=target=>players.get(target.closest('.work-row')?.querySelector('.work-art'));
@@ -458,6 +490,14 @@ function markRead(event){
 }
 works.addEventListener('click',markRead);
 works.addEventListener('auxclick',markRead);
+// Clicking the active filter or page again doesn't fire a hashchange.
+work.addEventListener('click',event=>{
+  const link=event.target.closest('a[aria-current="page"]');
+  if(link?.hash===location.hash && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey){
+    event.preventDefault();
+    work.scrollIntoView({block:'start'});
+  }
+});
 topicSelect.onchange=()=>{location.hash=address({...current,topic:topicSelect.value,page:1})};
 document.addEventListener('visibilitychange',playVisible);
 window.addEventListener('hashchange',followLocation);

@@ -65,12 +65,15 @@
       for(let i=9;i>=0;i--)rect(B,-i*.78,i*1.26,309,146,18,rim);
       rect(B,0,0,309,146,18,'#eceae5','#f8f6f2',1.4);
       rect(B,0,0,295,132,15,'#75829a','#acaeb1',2.6);
-      rect(B,0,7,283,114,12,'#c4cfea');
+      rect(B,0,7,283,114,12,'#102956','#88ecff',4.6);
+      rect(B,0,7,264,102,10,'#2f73cf','#102751',4.1);
+      rect(B,0,7,252,93,8,'#133263','#83edff',2.5);
       B.restore()
     }
     function cap(){
       // Extrude a rounded rectangle through a profile with two bevels.
-      const cobalt=mat(T,84,236,480,272,[[0,'#11297b'],[.08,'#244ed0'],[.128,'#416ced'],[.145,'#789dff'],[.172,'#3356ce'],[.23,'#163bb0'],[.53,'#0d33ad'],[.88,'#0c277d'],[.97,'#122785'],[1,'#3046aa']]);
+      const cobalt=mat(T,84,236,480,272,[[0,'#0f3566'],[.08,'#2362bc'],[.12,'#5eaae4'],[.145,'#aff6ff'],
+        [.17,'#3775b3'],[.22,'#0c3267'],[.49,'#173971'],[.88,'#0a2152'],[.96,'#225c9b'],[1,'#83e3ef']]);
       T.save();plane(T);rect(T,0,0,302,140,16,'#0f216d','#092170',1.4);T.restore();
       for(let i=0;i<=126;i++){
         let u=i/126,z=64*1.12*u;
@@ -80,16 +83,17 @@
         T.transform(1,0,0,1,0,0);
         T.beginPath();
         T.save();plane(T);T.roundRect((-304+inset*2)/2,(-142+inset*1.6)/2,304-inset*2,142-inset*1.6,17-inset*.27);T.restore();
-        T.fillStyle=cobalt;T.fill();
+        T.fillStyle=(i===9||i===10)?'#63e7ff':cobalt;T.fill();
         T.fillStyle=u>.89?'rgba(255,255,255,'+(.44*((u-.89)/.11)**1.5)+')':'rgba(30,35,68,'+(.27*(1-u)**2)+')';
         T.fill();
         T.restore()
       }
       T.save();plane(T,64);
-      rect(T,0,0,260,106,12,mat(T,5,-56,-8,59,[[0,'#527bff'],[.29,'#3161ef'],[.74,'#2a54df'],[1,'#2d53cf']]),'#9ab2ff',1.4);
+      rect(T,0,0,260,106,12,mat(T,-86,-102,-43,118,[[0,'#85d9ff'],[.27,'#2774d4'],[.6,'#1547a1'],[.91,'#142b70'],[1,'#3c78c5']]),'#97f3ff',3.9);
+      rect(T,0,0,246,92,10,null,'#c4faff7f',1.9);
       T.save();T.clip();
       let seed=7149;const noise=()=>((seed=Math.imul(16807,seed)>>>0)%32767)/32767;
-      for(let i=0;i<17500;i++){T.fillStyle=noise()>.5?'#fff2':'#0001';T.fillRect(noise()*264-132,noise()*116-58,.76,.85)}
+      for(let i=0;i<5800;i++){T.fillStyle=noise()>.5?'#fff2':'#0001';T.fillRect(noise()*264-132,noise()*116-58,.76,.85)}
       T.restore();
       legend(T);T.restore()
     }
@@ -112,11 +116,12 @@
       rect(b,0,0,289,123,16,wash,blue,3);
       b.restore();
       t.save();plane(t);rect(t,0,0,302,140,16,blue,black,3.4);t.restore();
-      const side=mat(t,80,200,473,270,[[0,'#345fc9'],[.14,'#698fec'],[.21,'#1d46b1'],[.84,'#4978da'],[1,'#1a48ac']]);
+      const side=mat(t,80,200,473,270,[[0,'#81abed'],[.14,'#b9dafa'],[.21,'#ecf4ff'],[.84,'#deedff'],[1,'#aaccff']]);
       for(let i=0;i<=44;i++){
         const u=i/44;
         t.save();plane(t,64*u);
-        rect(t,0,0,302-42*u,140-34*u,16-4*u,u>.94?'#f4faff':u>.84?'#7aa7f0':side);
+        const cut=i%7===0;
+        rect(t,0,0,302-42*u,140-34*u,16-4*u,i<6?pen:cut?blue:side,cut?pen:null,1.9);
         t.restore()
       }
       t.save();plane(t,64);
@@ -139,6 +144,15 @@
         const s=i*3;
         rect(g,3+height*.12-s*.25,8+height*.36,260+s*1.59,87+s*1.37,24+s*.5,'rgba(5,12,67,'+(0.018+.007*press)+')')
       }
+      g.restore();
+      // A translucent switch socket is visible only while the key is lifted.
+      g.save();plane(g);
+      const light=mat(g,-105,0,105,0,[[0,'#1c418c'],[.28,'#69d6ff'],[.45,'#eafdff'],[1,'#184eae']]);
+      for(let j=0;j<3;j++){
+        const y=4-j*height*.17;
+        rect(g,0,y,202,76,7,finish>.5?light:'#c4d9f8',finish>.5?'#93eeff':'#1539a6',2);
+      }
+      rect(g,0,4-height*.33,173,58,6,'#163879','#ff9b50',3.5);
       g.restore();
       g.save();g.globalAlpha=1;g.setLineDash([3,5]);g.strokeStyle='#6888c9';g.lineWidth=2-finish;
       for(let x of [-142,142])for(let y of [-60,60]){
@@ -164,7 +178,12 @@
             <path d="M0 -${y}h6V3H0Z" class="wp-front"/>
             <path d="M0 -${y}h6V3H0Z" fill="url(#wp-polish)" class="wp-glaze" stroke="none"/>
             <path d="M6 -${y}l3 -2V3H6Z" class="wp-side"/>
+            <g class="plate-solid" stroke="none">
+              <path d="M6 -${y}l3 -2V3H6Z" fill="url(#wp-reflection)"/>
+              <path d="M.7 -${y}V0" stroke="#b8fcff" stroke-width=".74"/>
+            </g>
             <path d="M0 -${y}l3 -2h6l-3 2Z" class="wp-top"/>
+            <path d="M0 -${y}h6" class="plate-solid" stroke="#93f5ff" stroke-width="1"/>
           </g>
         </g>
         <path d="M0 0h6l3 -2" fill="none"/>
@@ -175,8 +194,17 @@
     return `<svg class="wp-rack" viewBox="0 0 246 101" aria-hidden="true">
       <defs>
         <linearGradient id="wp-polish" x1="0%" x2="100%">
-          <stop stop-color="#1744a5"/><stop offset=".16" stop-color="#6195ff"/>
-          <stop offset=".42" stop-color="#b4dcff"/><stop offset="1" stop-color="#3767ce"/>
+          <stop stop-color="#164693"/><stop offset=".2" stop-color="#296aba"/>
+          <stop offset=".36" stop-color="#a9f9ff"/><stop offset=".54" stop-color="#5aacf7"/>
+          <stop offset="1" stop-color="#173d7d"/>
+        </linearGradient>
+        <linearGradient id="wp-reflection" x2=".2" y2="1">
+          <stop stop-color="#185599"/><stop offset=".17" stop-color="#356cb0"/>
+          <stop offset=".51" stop-color="#122a63"/><stop offset=".85" stop-color="#235488"/>
+          <stop offset="1" stop-color="#77deff"/>
+        </linearGradient>
+        <linearGradient id="wp-contact" x2="0" y2="1">
+          <stop stop-color="#bde7ff"/><stop offset="1" stop-color="#123e7c"/>
         </linearGradient>
         <clipPath id="wp-crop"><path d="M-1 -86H10V-2L6 0H-1Z"/></clipPath>
         <pattern id="wp-hatch" patternUnits="userSpaceOnUse" width="3" height="3">
@@ -184,7 +212,12 @@
         </pattern>
       </defs>
       <g transform="matrix(1 -.049 0 1 0 3)">
-      <g fill="none" stroke="#aac0e4" stroke-width=".68">
+      <g class="plate-solid">
+        <path d="M20 97h212l10 -9H30Z" fill="url(#wp-contact)" opacity=".52"/>
+        <path d="M20 97h212l10 -9" stroke="#2052a3" stroke-width=".88" fill="none"/>
+        <path d="M20 96h212" stroke="#78edff" stroke-width="1.4"/>
+      </g>
+      <g fill="none" stroke="#aac0e4" stroke-width=".56">
         ${Array.from({length:18},(_,i)=>`<path d="M${23+i*12} 97l14 -10"/>`).join('')}
         <path d="M20 97h212m-208-3h212m-205-5h211m-208-3h211M20 91H237M20 5V91"/>
         <path d="M20 19H129M20 55H118" stroke-dasharray="2 3"/>
@@ -193,7 +226,13 @@
       <g fill="#405c8c" font-size="10" text-anchor="end">
         <text x="14" y="22">60</text><text x="14" y="58">30</text><text x="14" y="94">0</text>
       </g>
-      <g stroke="#214daa" stroke-linejoin="round" stroke-width=".71">${bars}</g></g>
+      <g class="wp-signal" fill="none" stroke-linecap="round">
+        <path stroke="#6e9dd4" stroke-width=".52"/>
+        <path stroke="#5589d7" stroke-width=".74"/>
+        <path stroke="#a5c1e3" stroke-width=".62"/>
+        <path pathLength="1" stroke="#f06a2b" stroke-width="1.8" stroke-dasharray=".04 1"/>
+      </g>
+      <g stroke="#194696" stroke-linejoin="round" stroke-width=".71">${bars}</g></g>
     </svg>`;
   }
 
@@ -219,13 +258,27 @@
     const pair=links.querySelector('.wp-pair'), values=pair.querySelectorAll('button');
     const keyCtx=key.querySelector('canvas').getContext('2d');
     keyLayers ||= makeKey();
+    const signal=el.querySelectorAll('.wp-signal path');
+    let stacked=false;
     const columns=[...bars].map((bar,i)=>({
       level:bar.querySelector('.wp-level'),ghost:bar.querySelector('.wp-ghost'),
       drop:.012*(results[i][1]-results[i][2]),z:0,start:0
     }));
     let shifted=false,time=0,cycle=1.8,at=2,hold=0,pressDepth=0,velocity=0,material=0;
+    // Route the key signal behind the rack to the selected bar only.
+    // The endpoint lies on the actual measured height throughout a drop.
+    function wiring(i){
+      const x=29+12*i,y=89-.012*results[i][1]+columns[i].z*columns[i].drop;
+      const bend=Math.min(23,Math.abs(172-x)*.29+4);
+      signal.forEach((wire,k)=>{
+        const j=k===3?0:k-1;
+        const lead=stacked?`M114 -43C${74-6*j} -31`:`M169 ${39+2*j}C${150-5*j} ${39+3*j}`;
+        wire.setAttribute('d',`${lead} ${x+5*j} ${y-bend+5*j} ${x} ${y}`);
+      });
+    }
     function sync(manual){
       const i=Number(select.value), [name,a,b]=results[i];
+      wiring(i);
       key.setAttribute('aria-pressed',String(shifted));
       el.classList.toggle('wp-shifted',shifted);
       bars.forEach((bar,j)=>bar.classList.toggle('wp-picked',j===i));
@@ -259,8 +312,11 @@
           if(level===col.z)return;
           col.z=level;
           col.level.setAttribute('transform',`translate(0 ${level*col.drop})`);
-          col.ghost.style.opacity=String(.58*ease(level*5));
+          col.ghost.style.opacity=String(.72*ease(level*5));
         });
+        wiring(+select.value);
+        signal[3].setAttribute('stroke-dashoffset',-.96*ease(at/.53));
+        signal[3].setAttribute('opacity',1-ease((at-.44)/.24));
       }
     }
     function set(value,manual=true){
@@ -286,11 +342,18 @@
       paint(dt,material);
     });
     listen(el,'platefinish',e=>paint(0,e.detail.material));
+    const observer=new ResizeObserver(([{contentRect:r}])=>{
+      // In the compact layout the key floats above the entire rack.
+      stacked=r.height>r.width*.7;
+      wiring(+select.value);
+    });
+    observer.observe(el);
+    cleanups.push(()=>observer.disconnect());
     sync(false);paint(0,0);
   }
 
   const width=320, height=124, radius=.205;
-  const initial=()=>({yaw:.355,tilt:.407,u:.24,v:.13});
+  const initial=()=>({yaw:.283,tilt:.39,u:.24,v:.13});
   // Adapted from the live MindRL relief shader. Camera-independent wave
   // coordinates keep the selected reward fixed when the model rotates.
   function geometry(view,small,scene){
@@ -300,7 +363,7 @@
     const depth=Math.abs(s)*xScale+Math.abs(c)*zScale;
     const breadth=Math.abs(c)*xScale+Math.abs(s)*zScale;
     const top=Math.max(.72,depth*b+.18*a),bottom=depth*b+.36*a;
-    const zoom=Math.min(151/breadth,117/(top+bottom));
+    const zoom=Math.min(150/breadth,114/(top+bottom));
     const cy=4+zoom*top;
     function wave(u,v){
       const {time:t,ar,blocks}=scene;
@@ -308,10 +371,10 @@
       const x=1.52*(X-scene.x),z=Z-scene.z;
       const d=2.8*(x+.22*z)**2+4.6*(z-.028)**2;
       const focus=Math.exp(-d);
-      const hills=.075*Math.sin(6.27*X-2.2*Z+.47*t)*Math.cos(3.3*Z+t*.32)
-        +.052*Math.sin(4.96*X+3.7*Z+1.4+.43*t)+.044*Math.cos(2.04*X-5.4*Z+t*.56);
-      const ripple=.058*Math.sin(5.8*Math.sqrt(d+.01)-t*.98)*Math.sqrt(focus);
-      const h=-.166+.322*focus+hills*(1-focus)+ripple-.005*Z;
+      const hills=.089*Math.sin(6.27*X-2.2*Z+.47*t)*Math.cos(3.3*Z+t*.32)
+        +.057*Math.sin(4.96*X+3.7*Z+1.4+.43*t)+.044*Math.cos(2.04*X-5.4*Z+t*.56);
+      const ripple=.061*Math.sin(5.8*Math.sqrt(d+.01)-t*.98)*Math.sqrt(focus);
+      const h=-.152+.331*focus+hills*(1-focus)+ripple-.005*Z;
       const flow=h+.04*Math.sin(5.8*u+3.3*v+.77*t);
       const freq=6*u+6;
       const step=Math.floor(freq)+ease((freq%1-.29)/.42);
@@ -389,13 +452,17 @@
   // the projected slope and becomes lighter where the lines bunch up.
   const washes=Array.from({length:33},(_,m)=>Array.from({length:65},(_,n)=>{
     const t=m/32,v=n/64;
-    return 'rgb('+[mix(253-v*36,232-v*131,t),mix(253-v*23,249-v*91,t),
-      mix(250+v*4,255-v*18,t)].map(Math.round).join(',')+')';
+    const sheen=Math.exp(-((v-.28)**2)*32);
+    return 'rgb('+[mix(253-v*21,234-220*v,t),mix(253-v*10,251-199*v+53*sheen,t),
+      mix(250+v*4,255-138*v*v+17*sheen,t)].map(Math.round).join(',')+')';
   }));
   function drawMesh(ctx,geo,finish,small,scene){
     const {ribbons,cols}=geo,rows=ribbons.length-1;
     const palette=washes[Math.round(finish*32)],k=small?1.52:1;
     const sweep=(scene.time*.265+.08)%1*14-1;
+    const up=1-2*Number(ribbons[0][0].v>0);
+    const shadeWire='rgba(22,78,190,'+(.40-.22*finish)+')';
+    const thread='rgba(26,78,179,'+(.66-.42*finish)+')';
     const cross=small?4:3;
     function arc(row,back=false,path=ctx){
       const step=back?-1:1;
@@ -407,6 +474,22 @@
       path.lineTo(end.x,end.y);
     }
     ctx.lineJoin='round';ctx.lineCap='round';
+    if(finish>.005){
+      // Fold a thin glass edge around the moving surface. Trace the same
+      // perimeter twice to reveal the refracted depth without a drop shadow.
+      const outline=new Path2D(),back=ribbons[0];
+      outline.moveTo(back[0].x,back[0].y);arc(back,false,outline);
+      for(const row of ribbons)outline.lineTo(row[cols].x,row[cols].y);
+      arc(ribbons[rows],true,outline);
+      for(let j=rows-1;j>=0;j--)outline.lineTo(ribbons[j][0].x,ribbons[j][0].y);
+      outline.closePath();
+      ctx.save();
+      ctx.translate(.4,3.2);ctx.globalAlpha=.7*finish;
+      ctx.fillStyle='#315897';ctx.fill(outline);
+      ctx.strokeStyle='#122e6a';ctx.lineWidth=1.22;ctx.stroke(outline);
+      ctx.translate(-.1,-1.48);ctx.strokeStyle='#95f9ff';ctx.stroke(outline);
+      ctx.restore();
+    }
     for(let j=0;j<=rows;j++){
       const p=ribbons[j],prev=ribbons[j-1];
       const first=p[0],last=p[cols];
@@ -418,7 +501,8 @@
           const drift=12*i/cols;
           const pulse=scene.ar*Math.exp(-3*(Math.round(drift)-sweep)**2)
             +scene.blocks*Math.exp(-1.35*(Math.floor(drift/3)*3+1.5-sweep)**2);
-          const shade=clamp(.29-.87*q.h-3.9*dx-5*dz+.32*pulse,0,1);
+          const slope=dx*(cols/72)*2.9+dz*up*(rows/26)*4.3;
+          const shade=clamp(.37-.69*q.h-slope+.26*pulse,.015,.98);
           wash.addColorStop(i/cols,palette[Math.round(64*shade)]);
         }
         ctx.beginPath();ctx.moveTo(first.x,first.y);arc(p);
@@ -428,7 +512,7 @@
         for(let i=cross;i<cols;i+=cross){
           ctx.moveTo(prev[i].x,prev[i].y);ctx.lineTo(p[i].x,p[i].y);
         }
-        ctx.lineWidth=.44*k;ctx.strokeStyle='rgba(22,78,190,'+(.47-.15*finish)+')';ctx.stroke();
+        ctx.lineWidth=.41*k;ctx.strokeStyle=shadeWire;ctx.stroke();
         ctx.beginPath();ctx.moveTo(prev[0].x,prev[0].y);ctx.lineTo(first.x,first.y);
         ctx.moveTo(prev[cols].x,prev[cols].y);ctx.lineTo(last.x,last.y);
         ctx.strokeStyle='#224eaa';ctx.lineWidth=.91*k;ctx.stroke();
@@ -438,17 +522,42 @@
       // thread of reflected light along the near side of the same cut.
       const contour=new Path2D();
       contour.moveTo(prev[0].x,prev[0].y);arc(prev,false,contour);
-      if(finish>.01&&j%2===0){
+      if(finish>.01&&j%3===0){
         ctx.save();ctx.translate(0,.67*k);ctx.globalAlpha=.75*finish;
-        ctx.strokeStyle='#c5faff';ctx.lineWidth=.45*k;ctx.stroke(contour);ctx.restore();
+        ctx.strokeStyle='#b0ffff';ctx.lineWidth=.68*k;ctx.stroke(contour);ctx.restore();
       }
-      ctx.lineWidth=k*(j===1?1:j%4===0?.72:.46);
-      ctx.strokeStyle=j===1?'#133e97':j%4===0?'#1b55c9d0':'#2058beaa';
+      ctx.lineWidth=k*(j===1?1:j%5===0?.79:.46);
+      ctx.strokeStyle=j===1?'#133e97':j%5===0?'#1b4da7ac':thread;
       ctx.stroke(contour);
     }
     const front=ribbons[rows];
     ctx.beginPath();ctx.moveTo(front[0].x,front[0].y);arc(front);
-    ctx.strokeStyle='#133e97';ctx.lineWidth=1.07*k;ctx.stroke();
+    ctx.strokeStyle='#133e97';ctx.lineWidth=1.18*k;ctx.stroke();
+  }
+
+  // Reward contours are sampled on the real displaced sheet under the
+  // ball. Clip at the edge of the sheet when the reader moves the target.
+  function rewardField(ctx,geo,state,finish,time){
+    ctx.save();
+    for(let i=0;i<3;i++){
+      const radius=.18+.125*i+.012*Math.cos(time*3-i);
+      ctx.beginPath();
+      let connect=false;
+      for(let j=0;j<=64;j++){
+        const a=j*Math.PI/32;
+        const u=state.u+radius*.61*Math.cos(a),v=state.v+radius*1.27*Math.sin(a);
+        if(Math.abs(u)>1||Math.abs(v)>1){connect=false;continue}
+        const p=geo.surface(u,v);
+        if(connect)ctx.lineTo(p.x,p.y);
+        else ctx.moveTo(p.x,p.y);
+        connect=true;
+      }
+      ctx.globalAlpha=(.76+.22*finish)/(1+.46*i);
+      ctx.strokeStyle=i===0?'#ee6629':finish>.5?'#9fffff':'#3164c0';
+      ctx.lineWidth=(i? .65 : 1.14)+.24*finish;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Studio strip lights, a warm reflected floor and turning longitude lines.
@@ -457,10 +566,14 @@
     const shadow=ctx.createRadialGradient(0,0,0,0,0,1.9*r);
     shadow.addColorStop(0,'#7e3c207b');shadow.addColorStop(.48,'#ff773057');shadow.addColorStop(1,'#ff733000');
     ctx.fillStyle=shadow;ctx.fillRect(-2*r,-2*r,4*r,4*r);ctx.restore();
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(base.x,base.y);
+    ctx.strokeStyle='#fa812f';ctx.lineWidth=.96;ctx.setLineDash([2,2.2]);ctx.stroke();
+    ctx.restore();
     ctx.save();ctx.translate(p.x,p.y);ctx.scale(r,r);
     ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();
     const ball=ctx.createLinearGradient(-.16,-1,.15,1);
-    for(const [t,color] of [[0,'#ff9632'],[.26,'#ff4811'],[.47,'#e82404'],[.57,'#950e03'],[.8,'#ff4313'],[1,'#ffa03a']]){
+    for(const [t,color] of [[0,'#ffc05c'],[.26,'#ff7c24'],[.47,'#eb430b'],[.57,'#852514'],[.8,'#fa611e'],[1,'#ffb238']]){
       ball.addColorStop(t,color);
     }
     ctx.fillStyle=ball;ctx.fillRect(-1,-1,2,2);
@@ -470,9 +583,16 @@
     const rim=ctx.createRadialGradient(0,0,.83,0,0,1);
     rim.addColorStop(0,'#fff09100');rim.addColorStop(1,'#ffd381b5');
     ctx.fillStyle=rim;ctx.fillRect(-1,-1,2,2);
+    if(finish>.01){
+      ctx.save();ctx.globalAlpha=finish;
+      ctx.rotate(-.38);ctx.lineWidth=.047;ctx.strokeStyle='#fff1c3';
+      ctx.beginPath();ctx.arc(0,0,.924,0,Math.PI*.73);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(0,.012,1.01,.197,0,0,Math.PI);ctx.strokeStyle='#feb345';ctx.stroke();
+      ctx.restore();
+    }
     if(finish<1){
       ctx.save();ctx.rotate(-.22);
-      ctx.globalAlpha=(1-finish)*.61;ctx.strokeStyle='#ffb450';ctx.lineWidth=.038;
+      ctx.globalAlpha=(1-finish)*.78;ctx.strokeStyle='#ffe5a6';ctx.lineWidth=.037;
       for(let i=0;i<7;i++){
         const dx=Math.cos(time*.32+i*Math.PI/7);
         ctx.beginPath();ctx.moveTo(0,-1);
@@ -696,7 +816,7 @@
       needsPaint=auto||error>.0001;
       geo.refresh();
       base=geo.surface(u,v);
-      const lift=.53+.024*Math.sin(travel*1.54)+.009*Math.cos(4*u);
+      const lift=.571+.024*Math.sin(travel*1.54)+.009*Math.cos(4*u);
       const ball=geo.at(u,v,lift);
       const r=ball.size*radius*(1+.14*finish)*(small?1.17:1);
       ball.x=clamp(ball.x,r+1,width-r-1);
@@ -705,6 +825,7 @@
       ctx.clearRect(0,0,width,height);
       if(paper===src)src.clearRect(0,0,width,height);
       drawMesh(paper,geo,finish,small,scene);
+      if(paper!==src)rewardField(ctx,geo,state,finish,scene.time);
       progress=snap?1:Math.min(1,progress+dt/1.45);
       if(paper===src)ascii(ctx,src,small);
       const beat=(scene.time*.32+.18)%1;

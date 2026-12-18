@@ -2,13 +2,14 @@
 """Automated quality gate for the built JeixHuang.github.io static site.
 
 Verifies links, anchors, duplicate DOM IDs, dynamic data parity with data/site.json,
-illustrated studies, consistent writing covers, expandable News, SWE-Shift video,
+a single homepage index, full fallback titles, consistent blog covers, SWE-Shift video,
 SEO/favicon hygiene, XML/JSON feeds, and strict
 dynamic draft/showcase exclusion.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
@@ -109,6 +110,30 @@ def discover_forbidden_draft_slugs() -> Set[str]:
     return slugs
 
 
+def expected_index_posts(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Match the public feed, plus the localized text omitted from that feed."""
+    translations = {}
+    for bundle in POSTS_DIR.iterdir():
+        if bundle.is_dir() and not bundle.name.startswith("."):
+            meta = _extract_bundle_meta(bundle)
+            if not meta.get("draft"):
+                translations[meta.get("slug") or _slugify(bundle.name)] = meta
+
+    entries = []
+    for post in sorted(posts, key=lambda p: (p["date"], p["slug"]), reverse=True):
+        meta = translations.get(post["slug"], {})
+        date = dt.date.fromisoformat(post["date"])
+        entries.append({
+            **{k: post[k] for k in ("slug", "permalink", "title", "summary", "date", "reading_minutes")},
+            "title_zh": str(meta.get("title_zh") or ""),
+            "summary_zh": str(meta.get("summary_zh") or ""),
+            "cover_url": post["cover"],
+            "date_en": f"{date:%b} {date.day}, {date.year}",
+            "date_zh": f"{date.year} 年 {date.month} 月 {date.day} 日",
+        })
+    return entries
+
+
 class PageInspector(HTMLParser):
     def __init__(self, text: str) -> None:
         super().__init__()
@@ -117,7 +142,12 @@ class PageInspector(HTMLParser):
         self.refs: List[str] = []
         self.classes: List[str] = []
         self.h1_count: int = 0
-        self.summaries: int = 0
+        self.navigation: List[Tuple[str, str]] = []
+        self.headings: List[Tuple[str, str]] = []
+        self.in_navigation = False
+        self.in_heading = False
+        self.link_url = ""
+        self.link_text = ""
         self.featured: List[str] = []
         self.folio_data = ""
         self.in_folio_data = False
@@ -149,8 +179,13 @@ class PageInspector(HTMLParser):
             self.h1_count += 1
         elif tag == "script" and el_id == "folio-data" and attr_map.get("type") == "application/json":
             self.in_folio_data = True
-        elif tag == "summary":
-            self.summaries += 1
+        elif tag == "nav" and "navigation" in attr_map.get("class", "").split():
+            self.in_navigation = True
+        elif tag == "h3":
+            self.in_heading = True
+        elif tag == "a" and (self.in_navigation or self.in_heading):
+            self.link_url = attr_map.get("href", "")
+            self.link_text = ""
         elif tag == "article" and "data-project" in attr_map:
             self.featured.append(attr_map["data-project"])
         elif tag == "video":
@@ -167,11 +202,21 @@ class PageInspector(HTMLParser):
                 self.refs.append(attr_map[ref_attr])
 
     def handle_data(self, data: str) -> None:
+        if self.link_url:
+            self.link_text += data.strip()
         if self.in_folio_data:
             self.folio_data += data
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "script":
+        if tag == "a" and self.link_url:
+            links = self.navigation if self.in_navigation else self.headings
+            links.append((self.link_url, self.link_text))
+            self.link_url = ""
+        elif tag == "nav":
+            self.in_navigation = False
+        elif tag == "h3":
+            self.in_heading = False
+        elif tag == "script":
             self.in_folio_data = False
         if tag == "div":
             self.active_cover = ""
@@ -183,10 +228,10 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
         return [f"Output directory does not exist: {root}"], {}
 
     site_data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    expected_news = len(site_data.get("news", []))
+    references = [item for item in site_data.get("news", []) if item.get("references")]
     expected_projects = len(site_data.get("projects", []))
-    if expected_news < 1:
-        errors.append("data/site.json: expected at least 1 news item")
+    if not references:
+        errors.append("data/site.json: missing paper references")
     if expected_projects < 1:
         errors.append("data/site.json: expected at least 1 project item")
 
@@ -247,6 +292,9 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
         for cls in ("mast", "brand", "sign", "navigation", "settings", "mail"):
             if page.classes.count(cls) != 1:
                 errors.append(f"{route}: expected a single .{cls}")
+        index_url = "#work" if route == "index.html" else "/#work"
+        if page.navigation != [(index_url, "Index图录"), ("/blog/", "Blog博客")]:
+            errors.append(f"{route}: expected bilingual Index and Blog navigation")
         if not {"top", "lang", "tone", "motion"} <= page.ids:
             errors.append(f"{route}: missing shared controls")
         paths = {urlparse(ref).path for ref in page.refs}
@@ -260,11 +308,12 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             if not val.startswith(f"{HOST}/"):
                 errors.append(f"{route}: {key} must be an absolute URL ({val})")
 
-    # 3. Illustrated homepage, existing deep links and bilingual news disclosures
+    # 3. One homepage index, a readable static fallback and intact catalogue data
     home = pages.get(root / "index.html")
+    index_posts = None
     if home:
         required_ids = {
-            "about-me", "research", "news", "writing", "selected-projects", "work", "studies",
+            "about-me", "research", "selected-projects", "work", "studies",
             "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand", "agentMark",
             "anatomy", "replay", "ascii", "posterDialog", "posterClose", "zoomPoster", "viewPoster",
             "work-heading", "types", "topics", "range", "turn", "works", "pages", "folio-data",
@@ -273,35 +322,52 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
         missing_ids = required_ids - home.ids
         if missing_ids:
             errors.append(f"index.html: missing sections {sorted(missing_ids)}")
-        featured = [p["slug"] for p in site_data["projects"] if p.get("featured")]
+        featured = [p for p in site_data["projects"] if p.get("featured")]
         if "biography" not in home.classes:
             errors.append("index.html: missing .biography")
-        if home.featured != featured:
-            errors.append(f"index.html: expected fallback links for featured projects in order {featured}")
+        if home.featured != [p["slug"] for p in featured]:
+            errors.append("index.html: expected fallback links in featured project order")
         if home.classes.count("folio") != 1 or "demo" in home.ids or "plates" in home.classes:
             errors.append("index.html: expected one live index without preview controls or archive plates")
         home_assets = {urlparse(ref).path for ref in home.refs}
-        if home_assets & ARCHIVE_STUDIES or not {
+        if home_assets & ARCHIVE_STUDIES or "/assets/js/covers.js" in home_assets or not {
             "/assets/js/home/main.js", "/assets/js/home/gallery.js", "/assets/js/home/flight.js",
             "/assets/js/home/anatomy.js", "/assets/js/home/luma.js",
         } <= home_assets:
             errors.append("index.html: missing hero or poster scripts, or loaded archive-only scripts")
         try:
-            if json.loads(home.folio_data) != {key: site_data[key] for key in ("news", "projects")}:
+            catalogue = json.loads(home.folio_data)
+            if not isinstance(catalogue, dict):
+                raise ValueError("expected an object")
+            index_posts = catalogue.pop("posts", None)
+            if catalogue != {"news": references, "projects": site_data["projects"]}:
                 errors.append("index.html: index references differ from data/site.json")
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:
             errors.append(f"index.html: invalid folio-data ({exc})")
-        expected_panels = sum(bool(item.get("references")) for item in site_data["news"])
-        if home.summaries != expected_panels or home.classes.count("references") != expected_panels:
-            errors.append(f"index.html: expected {expected_panels} expandable news items")
-        for item in site_data["news"]:
-            targets = [ref["url"] for ref in item.get("references", [])] or [item["url"]]
-            for url in targets:
-                if url not in home.refs:
-                    errors.append(f"index.html: missing news link {url}")
-        actual_news = home.classes.count("news-item")
-        if actual_news != expected_news:
-            errors.append(f"index.html: expected {expected_news} .news-item entries from data/site.json, found {actual_news}")
+        if {"news", "writing", "news-heading", "writing-heading"} & home.ids or (
+            {"news-item", "dispatches", "writing", "post-card"} & set(home.classes)
+            or home.covers or "/blog/why-the-blog/" in home.refs
+        ):
+            errors.append("index.html: retired News or Writing content duplicated outside the index")
+        if "/projects/" not in home.refs:
+            errors.append("index.html: missing project archive link")
+        robot = ("https://kairunwen.github.io/Awesome-Robot-Use-Agent/", "Awesome Robot Use Agent")
+        if home.headings[:1] != [robot]:
+            errors.append("index.html: the first heading must link to the Awesome Robot Use Agent website")
+        titles = {
+            ref["url"]: ref["title"]
+            for item in references for ref in item["references"]
+            if ref.get("url") and ref.get("title")
+        }
+        if len(home.headings) != len(featured) or len({url for url, _ in home.headings}) != len(featured):
+            errors.append("index.html: expected one distinct heading per featured work")
+        for project, heading in zip(featured, home.headings):
+            if project["home"]["id"] == "robot":
+                continue
+            url = next((link["url"] for link in project["links"] if link["label_en"] == "DIAL"),
+                       project["primary_url"])
+            if heading != (url, titles.get(url, project["title"])):
+                errors.append(f"index.html: expected full title and correct link for {url}")
 
     # 4. Projects invariants (dynamic count, SWE-Shift video + external links)
     projects = pages.get(root / "projects/index.html")
@@ -343,9 +409,6 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             errors.append("blog/index.html: expected one shared illustration per post")
         if "/blog/why-the-blog/" not in blog_idx.refs:
             errors.append("blog/index.html: missing link to /blog/why-the-blog/")
-
-    if home and ("writing" not in home.classes or "/blog/" not in home.refs or "/projects/" not in home.refs):
-        errors.append("index.html: expected illustrated Writing and links to Blog and Projects")
 
     if not (root / "blog/2026/01/29/why-the-blog/index.html").exists():
         errors.append("blog/2026/01/29/why-the-blog/index.html: missing legacy redirect page")
@@ -393,14 +456,16 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             if not isinstance(posts_data, list) or len(posts_data) < 1:
                 errors.append("blog/posts.json: expected non-empty JSON array")
             else:
-                for index, post in enumerate(posts_data):
+                slugs = [post["slug"] for post in posts_data]
+                if len(set(slugs)) != len(slugs) or (blog_idx and slugs != list(blog_idx.covers)):
+                    errors.append("blog/posts.json: expected one entry per blog card in archive order")
+                if index_posts != expected_index_posts(posts_data):
+                    errors.append("index.html: expected published blog metadata, newest first")
+                for post in posts_data:
                     slug = post["slug"]
                     article_path = root / post["permalink"].lstrip("/") / "index.html"
                     article = pages.get(article_path)
-                    surfaces = [blog_idx, article]
-                    if index == 0:
-                        surfaces.append(home)
-                    for page in surfaces:
+                    for page in (blog_idx, article):
                         if not page or not article or not article.covers.get(slug) or page.covers.get(slug) != article.covers[slug]:
                             errors.append(f"{slug}: cover does not match across reading surfaces")
                             break
@@ -408,8 +473,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
                             errors.append(f"{slug}: missing link to published post")
                         if not any(urlparse(ref).path == "/assets/js/covers.js" for ref in page.refs):
                             errors.append(f"{slug}: missing shared cover script")
-        except json.JSONDecodeError as exc:
-            errors.append(f"blog/posts.json: invalid JSON ({exc})")
+        except (ValueError, KeyError, TypeError) as exc:
+            errors.append(f"blog/posts.json: invalid post metadata ({exc})")
 
     # 7. Strict dynamic draft & showcase boundary scan
     forbidden_drafts = discover_forbidden_draft_slugs()
@@ -445,7 +510,6 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
 
     stats = {
         "pages": len(pages),
-        "news": expected_news,
         "projects": expected_projects,
         "draft_guards": len(forbidden_drafts),
     }
@@ -467,7 +531,7 @@ def main() -> int:
     mode = "preview (+showcase)" if args.allow_showcase else "production"
     print(
         f"OK ({mode}): {stats['pages']} HTML pages verified; 0 duplicate IDs, internal links & anchors valid, "
-        f"expandable News ({stats['news']}), Projects ({stats['projects']}) + SWE-Shift video, "
+        f"single Index, Projects ({stats['projects']}) + SWE-Shift video, "
         f"unified Blog, feeds, and {stats['draft_guards']} draft guards clean."
     )
     return 0

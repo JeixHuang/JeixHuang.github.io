@@ -16,6 +16,8 @@
     gfx && `<g class="wp-motion wp-${key}" style="--wp-key:folio-${key};--wp-time:${duration}s;--wp-delay:${delay}s;transform-origin:${origin}">${gfx}</g>`;
   const dashed = (d,c='#7399db',w=.8) => path(d,c,w,'none','stroke-dasharray="2 4"');
   const shade = (x,y,w,h) => oval(x,y,w,h,'#20469113','none');
+  const solid=gfx=>'<g class="plate-solid">'+gfx+'</g>';
+  const etch=gfx=>'<g class="plate-line">'+gfx+'</g>';
   const grid = (pt,n,m) => times(n+1,i=>path('M'+pt(i,0)+'L'+pt(i,m),pale,.55))
     +times(m+1,j=>path('M'+pt(0,j)+'L'+pt(n,j),pale,.55));
   function swe(){
@@ -122,7 +124,9 @@
   const cube=(x,y,r,c=blue)=>move(x,y,
     poly([[0,0],[-r,-r*.4],[-r,-r*1.4],[0,-r]],c)
     +poly([[0,0],[r,-r*.4],[r,-r*1.4],[0,-r]],ice)
-    +poly([[0,-r],[-r,-r*1.4],[0,-r*1.8],[r,-r*1.4]],paper));
+    +poly([[0,-r],[-r,-r*1.4],[0,-r*1.8],[r,-r*1.4]],paper)
+    +solid(path(`M${-r} ${-r*1.4}L0 ${-r}L${r} ${-r*1.4}M0 ${-r}V0`,'#9cffff',1.16)
+      +path(`M${-r} ${-r*.55}L0 ${-r*.15}L${r} ${-r*.55}`,'#56d4fa',.91)));
   // The relief, shore, roads and vehicle share one oblique projection.
   function dial(id){
     const roads=['M723 1140L725 759C725 602 675 547 557 435S280 210 363 -65',
@@ -147,12 +151,14 @@
     const pins=[[79,51],[230,37]].map(([x,y],i)=>move(x,y,
       '<g class="dial-pin" data-stop="'+i+'">'+oval(0,0,8,3,paper,'currentColor',1.4)
       +path('M0 -19V-1','currentColor',2.4)+dot(0,-21,8,'currentColor',paper,1.2)
-      +dot(-2,-24,2,'#fffd')+'</g>')).join('');
+      +solid(oval(0,0,12,4.5,'none','currentColor',.86)
+        +dot(0,-21,6,'url(#'+id+'-pin)'))+dot(-2,-24,2,'#fffd')+'</g>')).join('');
     return `<defs>
+      <radialGradient id="${id}-pin" cx=".32" cy=".23" r=".79"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".47" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#031f54" stop-opacity=".48"/></radialGradient>
       <clipPath id="${id}-coast">${box}</clipPath>
-      <linearGradient id="${id}-edge" x2=".91" y2=".45"><stop stop-color="#7d9fdc"/><stop offset=".43" stop-color="#c7dcff"/><stop offset="1" stop-color="#5586d8"/></linearGradient>
+      <linearGradient id="${id}-edge" x2=".91" y2=".45"><stop stop-color="#204280"/><stop offset=".29" stop-color="#8fedff"/><stop offset=".43" stop-color="#2256a1"/><stop offset="1" stop-color="#102e5d"/></linearGradient>
       <linearGradient id="${id}-slope" x2=".87" y2=".44"><stop stop-color="#f8fbff" stop-opacity=".46"/><stop offset="1" stop-color="#4f83da" stop-opacity=".19"/></linearGradient>
-      <linearGradient id="${id}-water" x2=".81" y2=".37"><stop stop-color="#64aaff"/><stop offset="1" stop-color="#daefff"/></linearGradient>
+      <linearGradient id="${id}-water" x2=".81" y2=".37"><stop stop-color="#3074c6"/><stop offset="1" stop-color="#96f4ff"/></linearGradient>
       <linearGradient id="${id}-car" x2="0" y2="1"><stop stop-color="#7fadff"/><stop offset=".28" stop-color="#fff"/><stop offset=".76" stop-color="#f5f3f2"/><stop offset="1" stop-color="#69829d"/></linearGradient>
       </defs>`
       +move(0,9,group(map,'<g fill="#2048881c">'+box+'</g>'))
@@ -177,57 +183,136 @@
         +pine(232,84,.99)+pine(256,78,1.17)+pine(272,82,.83)+pine(123,102,.83)+'</g>'+pins;
   }
   function omni(){
-    const sensor=times(3,i=>group(`rotate(${i*60} 158 69)`,oval(158,69,55,21,'none',blue,.85)));
+    const sensor=times(3,i=>group(`rotate(${i*60} 158 69)`,
+      oval(158,69,55,21,'none',blue,.94)+oval(158,69,57,18,'none','#679fda',.5)
+      +solid(dot(103,69,2.75,'#72e9fc',ink,.64))));
+    const plane='M40 81L155 29L273 61L160 119Z';
     return grid((i,j)=>[23+i*12+j*11,93-i*3.6+j*5.6],14,9)
       +dashed('M158 4V127M30 46L285 105M271 28L48 125')
-      +poly([[50,76],[158,19],[267,62],[158,99]],'#d8e5ff66',blue,.68)
+      +solid(move(0,6,path(plane,ink,1.07,blue))+move(0,3,path(plane,'#aafaff',1.6,ice)))
+      +path(plane,blue,.68,'#d8e5ff66')
+      +path('M53 84Q126 56 158 69T243 72M158 69Q191 78 196 118',blue,.84)
+      +solid(shade(158,84,24,6)+shade(52,85,13,3)+shade(243,72,16,4))
       +'<g class="omni-rings">'+sensor+'</g>'
       +cube(158,87,22)+cube(53,85,13)+cube(243,72,16)+cube(196,118,10)
       +'<ellipse class="omni-floor" cx="87" cy="88" rx="11" ry="3.5" fill="#ff61202f" stroke="#ef5321"/>'+dot(87,45,9,vermilion)+dashed('M87 55V88',vermilion);
   }
-  function robot(){
-    const joint = r=>dot(2,2,r,ink)+dot(0,0,r,paper,ink)+dot(0,0,r*.79,ice,blue,.8)
-      +times(12,i=>group(`rotate(${i*30})`,path(`M0 ${-r*.66}v2`,blue,.8)))
-      +dot(0,0,r*.39,blue)+dot(0,0,r*.22,paper);
-    const link=(len,w)=>poly([[0,-w],[len,-w*.72],[len,w*.72],[0,w]],paper,ink,1.2)
-      +times(6,i=>path(`M9 ${w-1-i*1.1}L${len-7} ${w*.72-1-i*.83}`,blue,.63))
-      +path(`M21 ${-w*.94}v${w*1.88}M25 ${-w*.93}v${w*1.86}M${len-23} ${-w*.76}v${w*1.52}`,blue,.95)
-      +times(6,i=>path(`M${30+i*3} ${-w*.63}v${w*.42}`,blue,.87));
-    const pad = (x,i)=>move(x,116,`<g class="arm-pad" data-pad="${i}">`+shade(2,5,29,7)
-      +oval(0,3,24,6.5,ice)+oval(0,0,24,6.5,paper)+oval(0,0,20,4.5,ice,'currentColor',1.7)
-      +'</g>');
-    const block = (x,c)=>`<g class="arm-block" transform="translate(${x} 116)">`
-      +poly([[0,0],[-13,-5],[-13,-19],[0,-14]],c[0])
-      +poly([[0,0],[13,-5],[13,-19],[0,-14]],c[1])
-      +poly([[0,-14],[-13,-19],[0,-24],[13,-19]],c[2])
-      +path('M-11 -18L0 -14L11 -18M0 -14V-2','#ffffffaf',.72)+'</g>';
-    const jaw=path('M0 1L14 12V24H19V10L2 -3Z',ink,1.15,ice)+path('M15 18V23',blue,2);
-    return grid((i,j)=>[10+i*15+j*6,107-i*1.35+j*5],17,6)
-      +dashed('M35 89Q97 14 180 24M260 32V121')
-      +'<path class="arm-plan" stroke="#2356da" stroke-width="1.4" stroke-dasharray="2 4" fill="none"/>'
-      +'<g class="arm-chassis plate-line">'
-      +shade(261,114,42,10)+oval(258,112,37,9,ice)+oval(258,108,37,9,paper)
-      +path('M233 106L239 90H277L283 106Q260 116 233 106Z',ink,1,ice)
+  // Both finishes share the same pivots, silhouettes and gripping surfaces.
+  // In the ink drawing only the fine etching describes the curvature.
+  function robot(id){
+    const metal=name=>'url(#'+id+'-'+name+')';
+    const defs=[
+      ['arm',paper,['#285398','#699fdf','#d3faff','#fdfefe','#cde6fc','#7298c6','#143772','#183466','#5dbdec']],
+      ['hub',ice,['#78e8ff','#e5faff','#8aafe0','#f9ffff','#88b6e2','#315898','#0a234a','#98cbfd']],
+      ['drive','#2751ba',['#245ba5','#65cbfa','#225cae','#102c70','#0b1f4d','#173e7c','#2d91cc']],
+      ['rail',ice,['#31568b','#82d6ff','#f6ffff','#89b7e4','#122f67','#265b92']],
+      ['blue','#255cde',['#6de2ff','#2f83df','#1849b7','#123075']],
+      ['orange','#f05d26',['#ffce84','#ff9538','#ed5a17','#b63412']]
+    ].map(([name,base,colors])=>wash(id+'-'+name,base,colors,
+      name==='arm'?'x2="0" y2="1"':name==='rail'?'x2="1" y2="0"':'x2=".5" y2=".86"')).join('');
+    const bearing=r=>{
+      const screws=times(6,i=>group('rotate('+i*60+')',dot(0,-r*.84,r*.046,ink,paper,.28)));
+      const ring=times(4,i=>group('rotate('+i*90+')',
+        path('M0 '+(-r*.51)+'a'+[r*.51,r*.51]+' 0 0 1 '+[r*.48,r*.34],blue,.67)));
+      return dot(1,1.5,r+.6,metal('drive'),ink,.8)+dot(0,0,r,metal('hub'),ink,1.07)
+        +dot(0,0,.70*r,metal('drive'),ink,.71)+dot(0,0,.59*r,metal('arm'),paper,.56)
+        +screws+etch(ring)
+        +solid(path('M0 '+(-r*.65)+'a'+[r*.65,r*.65]+' 0 1 1 '+[-r*.64,r*.55],'#78f4ff',1.13))
+        +dot(0,0,.32*r,metal('drive'),ink,.55)+dot(-.5,-.65,r*.15,ice)
+        +solid(dot(-.4,-.45,r*.14,'#66efff'));
+    };
+    // The upper casting and forearm taper in opposite directions in
+    // projection. Mirror only the section to keep the strip light on top.
+    function fairing(length,r,upper){
+      const L=length,w=r*.7;
+      const d=`M0 ${-r} C${L*.32} ${-r*1.15} ${L*.49} ${-w*.68} ${L} ${-w}
+        V${w} C${L*.61} ${w*.75} ${L*.39} ${r*1.1} 0 ${r}Z`;
+      const line=`M16 ${r*.73}C${L*.44} ${r*.72} ${L*.48} ${w*.5} ${L-8} ${w*.7}`;
+      const cable=upper?'M11 -9C39 -34 58 -10 74 -4':'M6 -2C52 -35 86 -6 127 -4';
+      const band=upper?24:32;
+      const seam=`M${band} ${-r*.89}q5 ${r*.9} 0 ${1.78*r}`;
+      const window=upper?'M38 -4H60L58 2H38Q35 -1 38 -4Z':
+        'M49 -4Q76 -3 101 -5L96 1Q70 1 49 3Q44 0 49 -4Z';
+      const hatch=times(upper?5:10,i=>path(`M${(upper?40:51)+4.4*i} -2.2l-1.3 3.2`,blue,.78));
+      return group(upper?'scale(1 1)':'scale(1 -1)',
+        path(cable,ink,2.15)+move(0,-.3,path(cable,'#a8d2fc',.74))
+        +move(0,-3,path(cable,blue,.68))
+        +move(0,2,path(d,ink,.88,metal('drive')))+path(d,ink,1.09,metal('arm'))
+        +path(line,blue,.67)+etch(move(0,-1.7,path(line,blue,.49)))
+        +path(seam,ink,.7)+move(4,0,path(seam,blue,2.55))+move(7,0,path(seam,ink,.74))
+        +path(window,ink,.62,ice)+etch(hatch)
+        +solid(path(window,ink,.55,metal('drive'))+path(upper?'M39 -1.7h16':'M51 0L96 -2','#7efbff',1.27))
+        +path(`M${L-19} ${-w}q2 ${w} 0 ${w*2}`,ink,.72)
+        +path(`M15 ${-r*.64}Q${L*.55} ${-w*.42} ${L-12} ${-w*.64}`,'#f8ffff',1.22)
+      );
+    }
+    const deck=shade(249,118,44,7)
+      +path('M206 111v6a41 7 0 0 0 82 0v-6Z',ink,.91,metal('rail'))
+      +oval(247,111,41,7,metal('hub'),ink,1.05)
+      +oval(247,110,34,5.4,metal('arm'),blue,.72)
+      +path('M215 109Q218 100 226 92H268Q276 100 279 109Q246 118 215 109Z',ink,.99,metal('rail'))
+      +times(4,i=>path('M'+(220+3*i)+' 107l2 -6',ink,.76));
+    const pad=(x,i)=>move(x,116,'<g class="arm-pad" data-pad="'+i+'">'
+      +oval(0,3,24,6,metal('rail'),ink,.7)+oval(0,0,24,6,paper)
+      +oval(0,0,20,4.5,ice,'currentColor',1.55)
+      +path('M-25 0h7M18 0h7M0 3v3','currentColor',1.25)+'</g>');
+    const block=(x,i)=>{
+      const side=i?'#b93e19':'#183d9a',top=i?'#ffc074':'#98c9ff';
+      return '<g class="arm-block" transform="translate('+x+' 116)">'
+        +poly([[0,0],[-13,-4],[-13,-20],[0,-16]],metal(i?'orange':'blue'),side)
+        +poly([[0,0],[13,-4],[13,-20],[0,-16]],side,side)
+        +poly([[0,-16],[-13,-20],[0,-24],[13,-20]],top,side,.86)
+        +path('M-12.6 -19.7L0 -15.9L12.6 -19.7M0 -15.8V-.9','#fff7df',.92)
+        +etch(times(5,i=>path('M'+(2+i*2.2)+' '+(-15-i*.7)+'v12.9',top,.44)))
+        +solid(path('M-11 -6V-17L-2 -14M2 -14L11 -17V-6',top,.88))+'</g>';
+    };
+    const jaw='<g class="arm-jaw">'
+      +path('M3 3H11Q19 5 19 14V23H14V14L6 9H3Z',ink,1.15,metal('rail'))
+      +path('M8 7Q17 8 17 15',blue,.79)+dot(15,11,1.48,metal('drive'),ink,.7)
+      +path('M13 18H16V25H13Z',ink,.81,metal('drive'))
+      +solid(path('M12.8 18V24','#73f4ff',1.12))+'</g>';
+    // A sparse fan follows the reach of the wrist. The transfer path
+    // below it is sampled from the same lift and traverse as the blocks.
+    const reach=times(6,i=>path(`M${19+1.6*i} 101Q${49+i*8} ${-16+i*6} 196 ${25+1.7*i}`,
+      metal('reach'),i===2?1:.6,'none',i===2?'stroke-dasharray="2 4"':''));
+    const fade=`<linearGradient id="${id}-reach"><stop stop-color="#3771d5" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#8db8eb"/><stop offset="1" stop-color="#3771d5" stop-opacity="0"/></linearGradient>`;
+    return '<defs>'+defs+fade+'</defs>'
+      +reach+path('M21 119H301M43 126H280',pale,.89)
+      +path('M11 115H311',pale,.52)
+      +solid(path('M19 123Q21 129 51 129H273Q290 129 296 123Z','none',0,'#1c4f9425')
+        +path('M13 117H298L286 125H32Z',ink,.86,metal('arm'))
+        +path('M35 123H286','#62eaff',1.4))
       +[56,112,168].map(pad).join('')
-      +block(56,['#2055ee','#153ca8','#8bbaff'])+block(168,['#ff6224','#c94215','#ffb177'])
-      +'<g class="arm-upper" transform="translate(258 96) rotate(-106)">'+link(80,14)+'</g>'
-      +'<g class="arm-lower" transform="translate(236 19) rotate(163)">'+link(130,10)+'</g>'
-      +'<g class="arm-elbow" transform="translate(236 19)">'+joint(14)+'</g>'+move(258,96,joint(17))
-      +'<g class="arm-wrist" transform="translate(112 57)"><g class="arm-jaw">'+jaw+'</g>'
-      +group('scale(-1 1)','<g class="arm-jaw">'+jaw+'</g>')+joint(9)+'</g></g>';
+      +'<path class="arm-plan" stroke-width="1.43" stroke-dasharray="2 3.5" fill="none"/>'
+      +'<g class="arm-target" opacity="0" fill="none">'+oval(0,0,18,4,'none','currentColor',.75)
+      +path('M-23 0h7M16 0h7M0 -6v3M0 3v3','currentColor',1.3)+'</g>'
+      +times(2,()=>'<ellipse class="arm-shadow" cy="116" fill="#1b33683a"/>')
+      +block(56,0)+block(168,1)+deck
+      +'<g class="arm-upper">'+fairing(78,16,true)+'</g>'
+      +'<g class="arm-lower">'+fairing(130,12,false)+'</g>'
+      +'<g class="arm-elbow">'+bearing(14.6)+'</g>'+move(247,98,bearing(18))
+      +'<g class="arm-wrist">'+jaw+group('scale(-1 1)',jaw)+bearing(9.7)
+      +dot(0,10,1.6,vermilion,paper,.5)+'</g>';
   }
-  const scene=(opacity=1)=>`<g opacity="${opacity}">`+dot(51,21,8,vermilion)
+  const scene=(opacity=1)=>`<g class="pane-scene" opacity="${opacity}">`+dot(51,21,8,vermilion)
     +ridge('M0 42C13 42 20 20 31 31S47 40 52 36S63 25 76 31','V61H0Z',6,2.7,'#88a6d9',ice)
     +ridge('M0 52C12 50 15 32 27 37S39 55 52 49S61 38 76 42','V68H0Z',6,2.26,blue,paper)
     +path('M0 55C23 50 36 69 76 53V76H0Z',ink,.8,ice)
     +times(7,i=>path(`M1 ${58+i*2.37}Q${30+3*i} ${70+i*.8} 75 ${56+i*2.63}`,blue,.69))+'</g>';
-  const frame = (content)=>path('M0 0H76V76H0Z',ink,1,paper)+content;
+  // These panes also carry the changing noise and the medical scan. Keep
+  // the bevel outside the image, with the front edges at 0 and 76.
+  const frame = content=>solid(path('M0 0L4 3H80V79H4L0 76Z',ink,.8,blue)
+      +path('M78 3V78H5','#7ae5ff',1.24))
+    +path('M0 0H76V76H0Z',ink,1,paper)+content;
   function tide(){
     // Each frame contains its own fixed noise sample, so pausing, resuming
     // and crossing the loop boundary never produce a random jump.
     let seed=41972;
     const rand=()=>((seed=Math.imul(16807,seed)>>>0)%32767)/32767;
-    return dashed('M9 74H307')+times(4,i=>move(20+i*70,59-i*9,
+    return times(4,i=>path(`M8 ${110+3*i}C105 ${35+i} 185 ${100+4*i} 302 ${30+3*i}`,
+      i===2?blue:'#81b1e8',i===2?.77:.51))
+      +times(4,i=>move(20+i*70,59-i*9,
       group('matrix(.92 -.31 0 1 0 0)',frame(
         '<g class="tide-scene">'+scene()+'</g>'
         +'<g class="tide-dust">'+times(6,k=>path(times(92,()=>{
@@ -241,23 +326,31 @@
   function lumina(){
     const prism = poly([[63,112],[116,23],[167,112]],'#dae7ffab')
       +poly([[116,23],[148,13],[199,102],[167,112]],'#f6faffc9')
-      +times(9,i=>path(`M${118+3*i} ${24-i}l51 87`,blue,.58))
+      +solid(poly([[63,112],[116,23],[167,112]],ice,ink,1.06)
+        +poly([[116,23],[148,13],[199,102],[167,112]],blue,ink,1.06)
+        +path('M94 107L127 50L153 97Z','none',0,'#c5ffff82')
+        +path('M65 110L116 24L167 111L198 101','#93fffc',1.48))
+      +etch(times(9,i=>path(`M${118+3*i} ${24-i}l51 87`,blue,.58)))
       +path('M63 112L148 13M63 112L199 102',pale,.9);
     const rays=times(9,i=>path(`M112 72L230 ${26+i*11}`,i<3?vermilion:blue,1));
     return shade(126,116,72,7)
       +group('matrix(.98 -.27 0 1.28 209 37)',frame(scene()))
-      +prism+'<g class="luma-rays">'+rays+'</g>'
+      +prism+solid(poly([[112,72],[230,28],[230,107]],'#e5fffe70','none'))
+      +'<g class="luma-rays">'+rays+'</g>'
       +path('M19 79L112 72',paper,5)
       +path('M19 79L112 72',blue,1.6)
       +dot(112,72,5,vermilion)+dot(112,72,2,paper);
   }
   function music(){
     const wave = y=>`M67 ${y}C150 ${y+66} 211 ${y-65} 298 ${y-11}`;
-    return times(5,i=>path(wave(66+i*8),blue,.86))
+    const tail=path('M67 66C150 132 211 1 298 55V87C211 33 150 164 67 98Z','none',0,ice);
+    return solid(tail)
+      +times(5,i=>path(wave(66+i*8),i%2?blue:ink,i%2?.64:.91))
       +'<g class="music-bars">'+times(33,i=>move(101+i*5.9,82+18*Math.sin(i*.19),
         oval(0,0,1.22,5+15*(1+Math.sin(i*1.4))*(.63+.37*Math.cos(i*.47)),i%9?'#3d6fe99c':vermilion,'none')))
       +'</g>'+group('matrix(1.14 -.25 .11 1 18 45)',frame(scene()))
-      +group('rotate(-12 228 52)',path('M216 68V26L246 22V62M216 32L246 28',ink,2)+
+      +group('rotate(-12 228 52)',solid(move(2,2,path('M216 68V26L246 22V62',blue,3)
+        +oval(210,68,7,5,blue)+oval(240,62,7,5,blue)))+path('M216 68V26L246 22V62M216 32L246 28',ink,2)+
         poly([[216,26],[246,22],[246,28],[216,32]],ink)+oval(210,68,7,5,ink)+oval(240,62,7,5,ink));
   }
   function lab(){
@@ -265,6 +358,7 @@
     return times(4,i=>group(`rotate(${-20+i*12} 158 75)`,oval(158,75,133,20,'none',pale,.83)))
       +move(6,2,path(crest,ink,1.3,blue))+path(crest,ink,1.2,ice)
       +times(4,i=>group(`translate(158 70) scale(${.93-.032*i}) translate(-158 -70)`,path(crest,blue,.62)))
+      +solid(group('translate(158 70) scale(.87) translate(-158 -70)',path(crest,'#89f6ff',1.77,blue)))
       +path('M144 42H172M149 42V60L132 88Q130 95 136 95H180Q186 95 184 88L167 60V42Z',ink,1.5,paper)
       +path('M144 76Q151 69 159 74T174 76L181 91H135Z',blue,.8,blue)
       +'<g class="bubbles">'+dot(156,64,3,vermilion)+dot(161,53,2,vermilion)+dot(166,80,2,paper)+'</g>'
@@ -276,39 +370,48 @@
       +'<g class="box-rays">'+times(5,i=>path(`M184 73Q234 67 291 ${27+i*23}`,i===1?vermilion:blue,i===1?1.8:.88)
         +dot(291,27+i*23,3.2,i===1?vermilion:blue))
       +'</g>'+shade(157,116,69,14)+cube(157,129,62,'#18316c')
-      +times(20,i=>path(`M${97+i*3} ${46+i*1.2}v55`,'#87a8ff',.53))
-      +times(9,i=>path(`M${161+i*6} ${66-i*2.4}v58`,blue,.76))
+      +etch(times(20,i=>path(`M${97+i*3} ${46+i*1.2}v55`,'#87a8ff',.53))
+        +times(9,i=>path(`M${161+i*6} ${66-i*2.4}v58`,blue,.76)))
+      +solid(times(4,i=>move(0,-i*9,path('M95 91L157 116L219 91','#7dc1ea',.82)))
+        +oval(157,43,26,9.6,blue,ink,1.1)+oval(157,43,21,7.8,ink,'#86ffff',1.61))
       +dot(157,32,11,vermilion)+oval(157,43,23,8,'none',blue);
   }
   function medical(){
-    const lung = path('M-4 -15Q-17 -35 -30 -4Q-48 38 -18 27Q-4 23 -4 9Z',ink,1.3,ice)
-      +times(6,i=>path(`M-6 -5Q-20 0 -${14+i*3} ${22-i*4}`,blue,.8));
+    const lung = path('M-4 -12C-5 -27 -15 -26 -23 -14S-34 8 -33 22Q-32 31 -21 26C-7 19 -5 24 -4 10Z',ink,1.05,ice)
+      +path('M-4 -5Q-25 -4 -29 16M-16 4Q-13 9 -15 17M-17 -1Q-19 -9 -15 -16',ink,1.05)
+      +path('M-20 7L-22 15L-25 18M-23 11L-27 12M-16 -5Q-9 -10 -10 -17M-17 -6L-22 -8M-14 9L-10 15',blue,.8)
+      +solid(path('M-5 -13C-8 -25 -15 -24 -21 -14M-30 22Q-30 8 -26 0','#cefcff',1.38));
     return group('matrix(1.17 -.19 0 1 36 42)',frame(move(38,34,lung+group('scale(-1 1)',lung)
       +path('M0 -27V-8L-19 7M0 -8L19 7',blue,2.2))))
       +group('matrix(1.22 -.19 0 1 185 47)',frame(
-        times(8,i=>path(`M10 ${11+i*7}h${i%3===0?37:55}`,blue,i?1:2))))
+        '<g class="medical-report">'+times(8,i=>path(`M10 ${11+i*7}h${i%3===0?37:55}`,blue,i?1:2))+'</g>'))
       +path('M68 85H127L137 67L148 103L158 30L168 87L174 72L182 85H236',paper,6)
       +path('M68 85H127L137 67L148 103L158 30L168 87L174 72L182 85H236',vermilion,2.25)
       +'<g class="scan">'+path('M36 0L125 -14',vermilion,2)+path('M36 0L125 -14V7L36 21Z','none',0,'#fd683f23')+'</g>';
   }
 
+  // Keep the ramp on the shape. Only the pigment changes with the common
+  // finish control, so edges stay registered even during a moving transition.
+  function wash(id,base,colors,axis='x2=".95" y2=".35"'){
+    const radial=axis.startsWith('cx'),tag=radial?'radialGradient':'linearGradient';
+    const stops=colors.map((tone,i)=>
+      `<stop offset="${i/(colors.length-1)}" style="stop-color:color-mix(in srgb,${base},${tone} calc(var(--material,0)*100%))"/>`).join('');
+    return `<${tag} id="${id}" ${axis}>${stops}</${tag}>`;
+  }
   // A cool wash models the paper folds without replacing the drawn edges.
   function finish(svg,id){
     const shades=[
-      ['paper',paper,['#fcfdff','#e0ecff','#f7faff','#abcafa']],
-      ['ice',ice,['#eff6ff','#d4e5ff','#bdd6ff','#91b4ed']],
-      ['cobalt',blue,['#457ee7','#356bd7','#2350bc','#1c449e']],
-      ['ember',vermilion,['#ff894c','#ff6a2f','#f4501b','#e54419']]
+      ['paper',paper,['#b5d9fd','#f7ffff','#e3f2ff','#c1e9ff','#8ab6eb']],
+      ['obsidian','#18316c',['#173468','#376caa','#0d234e','#0a1f47','#184879']],
+      ['ice',ice,['#e9ffff','#8ed6ef','#5591d0','#b3d8f6','#557ab3']],
+      ['cobalt',blue,['#64cef6','#316bb5','#18498d','#0d285c','#305996']],
+      ['ember',vermilion,['#ffe397','#ff9a38','#fb6621','#c73c0a','#ff9140']]
     ];
     let defs='';
     for(const [name,flat,colors] of shades){
-      const gradient=name==='ember'?'radialGradient':'linearGradient';
       const ref=id+'-'+name;
       if(!svg.includes('fill="'+flat+'"'))continue;
-      const direction=name==='ember'?'cx=".29" cy=".23" r=".8"':'x2=".95" y2=".35"';
-      const stops=colors.map((color,i)=>
-        `<stop offset="${i/3}" style="stop-color:color-mix(in srgb,${flat},${color} calc(var(--material,0)*100%))"/>`).join('');
-      defs+=`<${gradient} id="${ref}" ${direction}>${stops}</${gradient}>`;
+      defs+=wash(ref,flat,colors,name==='ember'?'cx=".29" cy=".23" r=".8"':undefined);
       svg=svg.replaceAll('fill="'+flat+'"','fill="url(#'+ref+')"');
     }
     return svg+'<defs>'+defs+'</defs>';
@@ -317,6 +420,8 @@
 
   let count=0;
   window.workArt = key => {
+    // The two canvas plates replace their SVG fallback immediately on mount.
+    if(window.workPlay&&(key==='mind'||key==='swe'))return '';
     const render = Object.hasOwn(draw,key) ? draw[key] : blog;
     const id='wp'+(++count),svg=render(id);
     return `<svg class="wp-plate" viewBox="0 0 320 148" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${['swe','mind','robot','dial'].includes(key)?svg:finish(svg,id)}</svg>`;

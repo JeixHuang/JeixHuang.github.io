@@ -44,8 +44,8 @@ svg,canvas,img{display:block}
    type sizes use separate optical sizes, including the smaller italic. */
 h1,h2,h3,.mail{font-family:var(--serif);font-optical-sizing:auto;text-rendering:optimizeLegibility}
 :root{--name-size:56;--chapter-size:42;--caption-size:29}
-.socials a:hover,.ext a:hover,.more:hover,.settings button:hover,.player button:hover,.mail:hover,h3 a:hover,.writing:hover h3{color:var(--blue)}
-.socials svg,.more svg,.mail svg,.writing svg,.player svg{transition:transform .4s var(--ease)}
+.socials a:hover,.ext a:hover,.more:hover,.settings button:hover,.player button:hover,.mail:hover,h3 a:hover{color:var(--blue)}
+.socials svg,.more svg,.mail svg,.player svg{transition:transform .4s var(--ease)}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .play,[aria-pressed=true] .stop{display:none}
 [aria-pressed=true] .play{display:block}
@@ -54,7 +54,7 @@ h2 i,h3 i{font-weight:390;letter-spacing:-.012em}
 h2 i{margin-left:.009em}
 .more{font-weight:505;font-size:14px;gap:8px;width:max-content;min-height:32px}
 .more .icon,.mail .icon{width:.92em;height:.92em}
-.more:hover svg,.mail:hover svg,.writing:hover svg{transform:translate(2px,-2px)}
+.more:hover svg,.mail:hover svg{transform:translate(2px,-2px)}
 h3,.mail{font-weight:441;font-variation-settings:'opsz' var(--caption-size);line-height:1.14;font-size:var(--title);letter-spacing:-.021em}
 .ext{margin-top:auto;gap:21px;flex-wrap:wrap}
 .ext a{font-size:14px;font-weight:490;min-height:27px;display:inline-flex;align-items:center;gap:.22em}
@@ -167,7 +167,7 @@ html[data-locale="zh"] [data-lang="en"] {
 }
 
 
-/* One responsive print travels between Writing, the index and the article. */
+/* One responsive print travels between the blog index and the article. */
 .print{position:relative;isolation:isolate;overflow:hidden;border-radius:7px;view-transition-class:illustration}
 .print>*,.art-svg{display:block;width:100%;height:auto}
 .print[data-art=book]{aspect-ratio:1080/500;border-radius:0;transition:border-radius .6s}

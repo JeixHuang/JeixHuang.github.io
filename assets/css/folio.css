@@ -1,12 +1,15 @@
 /* The home page supplies typefaces, layout width, color and motion preferences.
    Keep the catalogue self-contained so the same classes can coexist elsewhere. */
 #work.folio {
-  --rule:var(--line); --secondary:var(--copy); --folio-orange:#cd481c;
+  --rule:color-mix(in srgb,var(--line) 84%,var(--paper)); --secondary:var(--copy); --folio-orange:#cd481c;
   font-size:15px; line-height:1.48; letter-spacing:-.005em;
+  /* Leave room for the page footer and keep short filters at the same scroll position. */
+  min-height:calc(100dvh - 210px)
 }
+@media(max-width:760px) {#work.folio {min-height:calc(100dvh - 168px)}}
 #work.folio [hidden] {display:none!important}
 #work.folio #agentMark {
-  position:absolute;left:0;bottom:calc(100% + 2px);width:.83em;height:auto;
+  position:absolute;left:0;bottom:calc(100% + 17px);width:.83em;height:auto;
   opacity:0;pointer-events:none
 }
 #work.folio .folio-footer {
@@ -22,7 +25,15 @@
 #work.folio nav, #work.folio .browse, #work.folio .position, #work.folio .links, #work.folio .meta {display:flex; align-items:center}
 
 #work.folio .guide, #work.folio .work-row {display:grid; grid-template-columns:var(--columns); column-gap:var(--gutter); align-items:center}
-#work.folio .guide {column-gap:0; padding:0 0 14px; border-bottom:1px solid var(--underline); background:transparent}
+#work.folio .guide {
+  position:sticky; top:0; z-index:2; column-gap:0; padding:14px 0; margin-top:-14px;
+  border-bottom:1px solid var(--underline); background:var(--paper); transition:background .5s
+}
+#work.folio .work-row, #work.folio .work-row :is(a,button,select) {scroll-margin-top:var(--guide-height,0px)}
+@media(max-height:480px) {
+  #work.folio .guide {position:relative; padding-top:0; margin-top:0}
+  #work.folio #agentMark {bottom:calc(100% + 2px)}
+}
 #work.folio #work-heading {display:flex;position:relative; align-items:center; gap:.28em; font:italic 390 clamp(33px,3.6vw,45px)/1 var(--serif); letter-spacing:-.03em; transform:translateY(.07em)}
 #work.folio .leaves {width:.83em; color:var(--blue); transform:translateY(-.085em)}
 #work.folio .browse {gap:clamp(20px,2.1vw,31px); font-size:14px}
@@ -46,7 +57,6 @@
 #work.folio .position {gap:13px; font-size:13px; color:var(--quiet); justify-self:end}
 #work.folio #range {white-space:nowrap}
 #work.folio #range b {font-weight:480; color:var(--ink)}
-#work.folio #turn {margin-right:-6px}
 #work.folio #turn a, #work.folio #turn span {display:grid; place-items:center; width:31px; height:39px}
 #work.folio #turn a {color:var(--ink)}
 #work.folio #turn a:hover {color:var(--blue)}
@@ -55,9 +65,23 @@
 #work.folio .prev .arrow {transform:rotate(180deg)}
 
 #work.folio #works {outline:0}
-#work.folio .work-row {min-height:var(--height); border-bottom:1px solid var(--rule)}
+#work.folio .empty {padding-block:36px; color:var(--quiet); text-align:center}
+#work.folio .work-row {position:relative; min-height:var(--height); border-bottom:1px solid var(--rule)}
+#work.folio .work-row::after {
+  content:""; position:absolute; bottom:-1px; left:0; height:1px; width:var(--plate); pointer-events:none;
+  background:linear-gradient(90deg,var(--blue),transparent); opacity:.7;
+  transform:scaleX(0); transform-origin:left; transition:transform .45s var(--ease)
+}
+#work.folio .work-row:has(:focus-visible)::after {transform:scaleX(.8)}
+#work.folio h3 a:focus-visible {color:var(--blue)}
+@media (hover:hover) {
+  #work.folio .work-row:hover::after {transform:scaleX(.8)}
+}
 #work.folio .work-art {width:100%; aspect-ratio:250/115; display:grid; place-items:center; color:var(--blue)}
 #work.folio .work-art > svg.wp-plate {width:100%; height:auto; pointer-events:none}
+#work.folio .post-cover {position:relative}
+#work.folio .post-cover img {position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
+#work.folio .post-cover .leaves {width:36%; transform:none}
 
 #work.folio .meta {gap:1px 22px; overflow:hidden; flex-wrap:wrap; color:var(--quiet); font-size:12.5px; letter-spacing:.006em}
 #work.folio .topic {font-weight:500; color:var(--blue); padding:4px 0; margin:-4px 0}
@@ -66,8 +90,8 @@
 #work.folio .meta>span {position:relative}
 #work.folio .meta>span::before {content:'·'; position:absolute; left:-13px; color:var(--quiet)}
 
-#work.folio .work-row h3 {font:452 clamp(26px,2.3vw,31px)/1.12 var(--serif); margin:8px 0 2px; letter-spacing:-.021em; text-wrap:pretty; overflow-wrap:anywhere}
-#work.folio .formal .work-row h3 {font-size:clamp(22px,2vw,26px); line-height:1.15; margin-bottom:4px}
+#work.folio .work-row h3 {font:452 clamp(26px,2.3vw,31px)/1.12 var(--serif); margin:9px 0 4px; letter-spacing:-.021em; text-wrap:balance; overflow-wrap:anywhere}
+#work.folio .work-row h3.formal {font-size:clamp(22px,2.07vw,27px); line-height:1.14; letter-spacing:-.016em}
 #work.folio .work-row p {font-size:clamp(14px,1.25vw,15.5px); color:var(--secondary); line-height:1.47; text-wrap:pretty}
 #work.folio .links {gap:0 21px; flex-wrap:wrap; margin:6px 0 -4px; color:var(--ink); font-weight:505; font-size:13px}
 #work.folio .links a {display:flex; align-items:center; gap:5px; padding:4px 0; white-space:nowrap}
@@ -111,8 +135,8 @@
 
   #work.folio .meta {font-size:11px; gap:1px 15px}
   #work.folio .meta>span::before {left:-9px}
-  #work.folio .work-row h3, #work.folio .formal .work-row h3 {font-size:23px; margin:6px 0 3px; line-height:1.11}
-  #work.folio .formal .work-row h3 {font-size:20px; line-height:1.17}
+  #work.folio .work-row h3 {font-size:23px; margin:7px 0 4px; line-height:1.11}
+  #work.folio .work-row h3.formal {font-size:clamp(18px,5.15vw,22px); line-height:1.15; text-wrap:pretty}
   #work.folio .work-row p {font-size:13px; line-height:1.45}
   #work.folio .links {margin-top:4px; font-size:12px; gap:0 14px}
   #work.folio .links a {gap:3px; padding:5px 0}
@@ -178,7 +202,6 @@
   }
   #work.folio .art-reveal[aria-expanded=true] {opacity:0;pointer-events:none}
 }
-#work.folio .work-row.marked {position:relative}
 #work.folio .marked::before {content:""; position:absolute; left:-2vw; top:35%; height:30%; width:2px; background:var(--blue)}
 
 #work.folio .index-tools, #work.folio .index-tools button {display:flex;align-items:center}
@@ -402,7 +425,6 @@
 }
 #work.folio .wp-plate .plate-line, #work.folio svg.wp-plate.plate-line {opacity:calc(1 - var(--material,0))}
 #work.folio .plate-solid {opacity:var(--material,0)}
-#work.folio .arm-solid {position:absolute;inset:0 auto auto 0;width:100%;height:auto;pointer-events:none}
 #work.folio .arm-pad {color:#3f63ac}
 #work.folio .dial-pin {color:#759ad8}
 #work.folio .dial-pin.selected, #work.folio .arm-pad.selected {color:#ec511e}
@@ -421,9 +443,8 @@
   #work.folio .guide {grid-template-columns:calc(var(--plate) + var(--gutter)) minmax(0,1fr) auto}
   #work.folio .browse {margin-left:0}
 }
-#work.folio .work-row {padding-block:clamp(5px,calc(4vh - 24px),14px)}
+#work.folio .work-row {padding-block:clamp(17px,2.3vh,25px)}
 #work.folio .work-row > div {min-width:0}
-#work.folio .formal .work-row h3 {text-wrap:balance}
 #work.folio .work-row .work-art {max-width:none;justify-self:center;margin-bottom:0}
 #work.folio .work-art .wp-actions {top:calc(100% - 7px)}
 #work.folio .work-art .story-controls {
@@ -451,8 +472,8 @@
    reward field used to resolve drag coordinates. */
 @media (min-width:931px) and (not (any-pointer:coarse)) {
   #work.folio .work-row .work-art {margin-bottom:4px}
-  #work.folio .work-art > :is(.wp-rack,.wp-key,.wp-plate,.arm-solid) {transition:translate .36s ease}
-  #work.folio .is-revealed .work-art:is(.wp-swe,.story-plate) > :is(.wp-rack,.wp-key,.wp-plate,.arm-solid) {
+  #work.folio .work-art > :is(.wp-rack,.wp-key,.wp-plate) {transition:translate .36s ease}
+  #work.folio .is-revealed .work-art:is(.wp-swe,.story-plate) > :is(.wp-rack,.wp-key,.wp-plate) {
     translate:0 -7px;transition-duration:.25s
   }
   #work.folio .work-row .work-art.wp-mind {margin-bottom:8px}
@@ -481,7 +502,7 @@
 
 @media (max-width:930px) {
   #work.folio {--plate:32%;--gutter:4%;--height:149px}
-  #work.folio .work-row {padding-block:13px}
+  #work.folio .work-row {padding-block:18px}
   #work.folio .work-art:is(.wp-swe,.wp-mind,.story-plate) {margin-bottom:14px}
   #work.folio .work-art .wp-actions, #work.folio .work-art .story-controls {top:100%}
   #work.folio .links {column-gap:15px}
@@ -490,6 +511,9 @@
 @media (min-width:720px) and (max-width:930px) {
   #work.folio .browse {margin-left:calc(var(--plate) + var(--gutter));gap:16px}
   #work.folio #types {gap:clamp(14px,2.2vw,20px)}
+}
+@media (min-width:720px) and (max-width:760px) {
+  #work.folio #types {gap:12px}
 }
 @media (max-width:800px) {
   #work.folio .work-row[data-id=swe] .links {column-gap:12px}
@@ -502,7 +526,7 @@
 }
 @media (max-width:600px) {
   #work.folio {--plate:max(108px,35.15%);--gutter:3.4%;--height:140px}
-  #work.folio .work-row {padding-block:12px}
+  #work.folio .work-row {padding-block:16px}
   #work.folio .meta {column-gap:11px;letter-spacing:0}
   #work.folio .meta>span::before {left:-7px}
   #work.folio .links {column-gap:13px}
