@@ -3,6 +3,7 @@
 'use strict';
 
 const work=$('#work'), works=$('#works'), guide=work.querySelector('.guide'), topicSelect=$('#topics');
+const cinema=window.paperCinema(works,guide);
 const {news,projects,posts=[]}=JSON.parse($('#folio-data').textContent);
 const bySlug=Object.fromEntries(projects.map(project=>[project.slug,project]));
 const linksOf=project=>Object.fromEntries(project.links.map(link=>[link.label_en,link.url]));
@@ -15,7 +16,7 @@ const dial=linksOf(omni).DIAL;
 const text=(en,zh)=>locale()?zh:en;
 const esc=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 
-// Each work has one drawing. Papers and projects can point to the same work.
+// Each work has one film. Papers and projects can point to the same work.
 const entries={
   robot:{
     name:robot.title, topic:'physical', project:'Collection',
@@ -36,7 +37,7 @@ const entries={
     links:{OpenReview:mind.primary_url, Poster:linksOf(mind).Poster}
   },
   // The blog archive already supplies published posts newest first. Only
-  // the introductory essay owns the book animation and its margin note.
+  // the introductory essay owns a film.
   ...Object.fromEntries(posts.map(post=>[
     post.slug==='why-the-blog'?'blog':'post-'+post.slug,
     {name:post.title, topic:'notes', post, desc:post.summary, zh:post.summary_zh, links:{'Read essay':post.permalink}}
@@ -138,7 +139,7 @@ function external(url,label,attrs=''){
 }
 function illustration(id,post){
   if(!post || id==='blog'){
-    return `<div class="work-art" data-key="${id}">${window.workArt?.(id)||''}</div>`;
+    return `<div class="work-art" data-key="${id}"></div>`;
   }
   const cover=post.cover_url?`<img loading="lazy" src="${esc(post.cover_url)}" alt="">`:guide.querySelector('.leaves').outerHTML;
   return `<div class="work-art post-cover">${cover}</div>`;
@@ -229,23 +230,15 @@ function render(next,changed=false){
   more.href=reading?'/blog/':'/projects/';
   more.querySelector('.en').textContent=reading?'Blog archive':'All projects';
   more.querySelector('.zh').textContent=reading?'博客归档':'所有项目';
-  clearPlayers();
-  window.workPlay?.clear();
-  window.storyPlates?.clear();
+  cinema.clear();
   works.innerHTML=filtered.slice(start,end).map(row).join('')||
     `<p class="empty">${text('No posts yet.','暂无文章。')}</p>`;
+  if(changed&&focused!==topicSelect) works.focus({preventScroll:true});
+  const turn=changed&&type===before.type&&topic===before.topic?Math.sign(page-before.page):0;
+  const enter=turn?'translateX('+turn*8+'px)':'translateY(5px)';
   for(const plate of works.querySelectorAll('.work-art[data-key]')){
-    window.workPlay?.mount(plate,plate.dataset.key);
-    window.storyPlates?.mount(plate,plate.dataset.key);
-    addPlayer(plate);
+    cinema.mount(plate,entries[plate.dataset.key].name,changed?enter:null);
   }
-  if(changed){
-    if(focused!==topicSelect) works.focus({preventScroll:true});
-    const turn=type===before.type && topic===before.topic ? Math.sign(page-before.page) : 0;
-    const start=turn?'translateX('+turn*8+'px)':'translateY(5px)';
-    for(const p of players.values()) p.enter=start;
-  }
-  setupMotion();
 }
 
 function followLocation(){
@@ -260,227 +253,7 @@ function followLocation(){
   else if(filter) work.scrollIntoView({block:'start',behavior:'instant'});
 }
 
-// Time belongs to the visible plate, so returning to a scrolled-off scene
-// resumes the frame the reader last saw.
-const players=new Map();
-let frame=0,away=false,keyboard=false;
-const hidden=()=>document.hidden||away;
-function paintFinish(p){
-  p.el.style.setProperty('--material',String(p.material));
-  p.el.dispatchEvent(new CustomEvent('platefinish',{detail:{material:p.material}}));
-}
-function chooseFinish(p){
-  const goal=Number(solid);
-  if(goal===p.goal) return;
-  p.goal=goal;
-  if(still||!p.visible){
-    p.material=goal;
-    p.velocity=0;
-    paintFinish(p);
-  }
-}
-// Only explicit choices change the finish. Keep the critically damped
-// transition independent of the illustration's playback clock.
-function finishStep(p,dt){
-  if(p.material===p.goal && !p.velocity) return;
-  const w=p.goal?12.5:11.2, decay=Math.exp(-w*dt);
-  const d=p.material-p.goal, b=p.velocity+w*d;
-  p.material=p.goal+(d+b*dt)*decay;
-  p.velocity=(p.velocity-w*dt*b)*decay;
-  if(Math.abs(p.goal-p.material)<.0008 && Math.abs(p.velocity)<.015){
-    p.material=p.goal;
-    p.velocity=0;
-  }
-  p.el.style.setProperty('--material',p.material.toFixed(5));
-}
-function tick(now){
-  frame=0;
-  if(hidden()||still) return;
-  for(const p of players.values()){
-    if(!p.playing) continue;
-    const dt=p.last===null?0:Math.max(0,Math.min(.05,(now-p.last)/1000));
-    p.last=now;
-    p.t+=dt;
-    finishStep(p,dt);
-    const {t,material}=p;
-    p.el.dispatchEvent(new CustomEvent('plateframe',{detail:{dt,t,material}}));
-  }
-  if(!frame && !hidden() && !still) frame=requestAnimationFrame(tick);
-}
-function playVisible(){
-  const canRun=!still&&!hidden();
-  let any=false;
-  for(const p of players.values()){
-    const play=p.visible&&canRun;
-    any=any||play;
-    if(play===p.playing) continue;
-    p.playing=play;
-    p.last=null;
-    p.row.classList.toggle('is-playing',play);
-  }
-  if(any&&!frame) frame=requestAnimationFrame(tick);
-  if(!any&&frame){cancelAnimationFrame(frame);frame=0}
-}
-function onVisibility(entries){
-  let delay=0;
-  for(const entry of entries){
-    const p=players.get(entry.target);
-    if(!p) continue;
-    p.visible=entry.isIntersecting && entry.intersectionRatio>0;
-    if(p.enter && p.visible && !still && !hidden()){
-      p.row.animate(
-        [{opacity:.38,transform:p.enter},{opacity:1,transform:'none'}],
-        {duration:260,delay,fill:'backwards',easing:'cubic-bezier(.22,.72,.21,1)'}
-      );
-      delay+=25;
-    }
-    p.enter=null;
-    // If a transition left the viewport, return with the requested finish.
-    if(!p.visible && p.material!==p.goal){
-      p.material=p.goal;
-      p.velocity=0;
-      paintFinish(p);
-    }
-  }
-  playVisible();
-}
-// Subtract the sticky guide from the area where illustrations can actually play.
-let inView;
-function measureGuide(){
-  const top=getComputedStyle(guide).position==='sticky'?guide.offsetHeight:0;
-  work.style.setProperty('--guide-height',top+'px');
-  inView?.disconnect();
-  inView=new IntersectionObserver(onVisibility,{threshold:[0,.0001],rootMargin:`-${top}px 0px 0px`});
-  for(const el of players.keys()) inView.observe(el);
-}
-measureGuide();
-new ResizeObserver(measureGuide).observe(guide,{box:'border-box'});
-// One row owns the controls. Revealing it never advances or resets a scene.
-const actionGroups='.wp-actions,.story-controls,.wp-pair,.wp-policies';
-const playerFor=target=>players.get(target.closest('.work-row')?.querySelector('.work-art'));
-const canCheckMenu=CSS.supports('selector(select:open)');
-const menuOpen=()=>canCheckMenu && revealed?.row.querySelector('select:open');
-let revealed=null,revealTimer;
-function reveal(p){
-  clearTimeout(revealTimer);
-  if(revealed===p) return;
-  // An opacity transition leaves its controls focusable, even after a tap.
-  const active=document.activeElement;
-  if(revealed?.row.contains(active) && active.closest(actionGroups)) active.blur();
-  revealed?.row.classList.remove('is-revealed');
-  revealed?.toggle?.setAttribute('aria-expanded','false');
-  revealed=p;
-  p?.row.classList.add('is-revealed');
-  p?.toggle?.setAttribute('aria-expanded','true');
-}
-function delayReveal(p){
-  clearTimeout(revealTimer);
-  if(revealed===p) return;
-  function change(){
-    // The native menu can extend outside the row and closes without a
-    // change event when the user cancels or selects the same value.
-    if(menuOpen()) revealTimer=setTimeout(change,120);
-    else reveal(p);
-  }
-  revealTimer=setTimeout(change,p?110:150);
-}
-function addDisclosure(p){
-  const groups=[...p.row.querySelectorAll(actionGroups)];
-  if(!groups.length) return;
-  const id=p.row.dataset.id;
-  const button=p.toggle=document.createElement('button');
-  button.type='button';
-  button.className='art-reveal';
-  button.setAttribute('aria-label',entries[id].name+text(' illustration controls',' 图示操作'));
-  button.setAttribute('aria-controls',groups.map((g,i)=>g.id||=id+'-controls-'+i).join(' '));
-  button.setAttribute('aria-expanded','false');
-  button.onclick=e=>{
-    e.stopPropagation(); // A disclosure isn't an interaction with the artwork.
-    reveal(revealed===p?null:p);
-    if(!e.detail && revealed===p){
-      const controls=groups.flatMap(g=>[...g.querySelectorAll('button,select')]);
-      controls.find(c=>c.getClientRects().length)?.focus({preventScroll:true});
-    }
-    if(revealed===p && document.activeElement===button) button.blur();
-  };
-  p.el.prepend(button);
-  p.el.onclick=()=>reveal(p);
-}
-function addPlayer(el){
-  const row=el.closest('.work-row')||el;
-  const p={el,row,t:0,last:null,visible:false,playing:false,material:+solid,goal:+solid,velocity:0};
-  players.set(el,p);
-  inView.observe(el);
-  paintFinish(p);
-  addDisclosure(p);
-  row.onpointerenter=event=>{
-    if(!event.isPrimary || event.pointerType==='touch') return;
-    // A passing pointer must not hide the control being used by keyboard.
-    if(keyboard && revealed?.row.contains(document.activeElement) && document.activeElement.closest(actionGroups)) return;
-    keyboard=false;
-    delayReveal(p);
-  };
-  row.onpointerleave=e=>{
-    if(!e.isPrimary || e.pointerType==='touch' || keyboard) return;
-    delayReveal(null);
-  };
-}
-works.addEventListener('focusin',e=>{
-  if(!e.target.matches(':focus-visible')) return;
-  const p=playerFor(e.target);
-  if(!p) return;
-  if(!e.target.matches('select')) keyboard=true;
-  reveal(e.target===p.toggle?null:p);
-});
-works.addEventListener('focusout',e=>{
-  const row=e.target.closest('.work-row');
-  if(!keyboard || !row || row.contains(e.relatedTarget)) return;
-  if(revealed?.row===row) reveal(null);
-});
-function clearPlayers(){
-  reveal(null);
-  for(const [el,p] of players){
-    inView.unobserve(el);
-    p.row.onpointerenter=p.row.onpointerleave=el.onclick=null;
-    if(p.toggle) p.toggle.onclick=null;
-    p.row.classList.remove('is-playing');
-    players.delete(el);
-  }
-  playVisible();
-}
-function setupMotion(){
-  works.toggleAttribute('data-still',still);
-  if(still){
-    for(const animation of works.getAnimations({subtree:true})) animation.cancel();
-    for(const p of players.values()){
-      p.material=p.goal;
-      p.velocity=0;
-      paintFinish(p);
-    }
-  }
-  playVisible();
-}
-window.addEventListener('medium',()=>{
-  for(const p of players.values()) chooseFinish(p);
-});
-window.addEventListener('jeix:motionchange',setupMotion);
 window.addEventListener('jeix:localechange',()=>render(current));
-window.addEventListener('keydown',e=>{
-  if(e.key==='Tab') keyboard=true;
-  if(e.key!=='Escape' || menuOpen()) return;
-  if(document.activeElement.closest(actionGroups)) document.activeElement.blur();
-  reveal(null);
-},true);
-window.addEventListener('pointerdown',e=>{
-  keyboard=false;
-  if(e.pointerType!=='touch' && e.button===0) reveal(playerFor(e.target)||null);
-  else if(!revealed?.row.contains(e.target) || !e.target.closest('.work-art,'+actionGroups)) reveal(null);
-},true);
-window.addEventListener('blur',()=>{
-  if(!keyboard && !menuOpen()) reveal(null);
-});
-window.addEventListener('pagehide',()=>{away=true;playVisible()});
-window.addEventListener('pageshow',()=>{away=false;playVisible()});
 function markRead(event){
   const row=event.target.closest('a[target]')?.closest('.work-row');
   if(!row || event.button>1) return;
@@ -499,7 +272,6 @@ work.addEventListener('click',event=>{
   }
 });
 topicSelect.onchange=()=>{location.hash=address({...current,topic:topicSelect.value,page:1})};
-document.addEventListener('visibilitychange',playVisible);
 window.addEventListener('hashchange',followLocation);
 followLocation();
 })();

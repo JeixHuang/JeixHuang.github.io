@@ -1,21 +1,21 @@
 #intro{overflow:clip}
 .hero{position:relative;--breath:clamp(81px,8.45vw,131px);padding:var(--breath) 0 calc(var(--breath) + 3px);--cw:min(42.3%,492px);--width:calc((100vw + var(--book)) * .5 - var(--book) * .566)}
-#name{font-weight:394;font-size:clamp(32px,4.025vw,58px);line-height:1.11;font-variation-settings:'opsz' var(--name-size);letter-spacing:-.023em;margin-left:-.041em}
+#name{font-weight:600;font-size:clamp(32px,3.6vw,48px);line-height:1.08;letter-spacing:-.028em;margin-left:-.02em}
 #name>span{display:block;width:max-content;animation:enter .97s var(--ease) backwards}
-#name i{font-weight:366;letter-spacing:-.014em;margin-inline:.006em .026em}
+#name i{font-style:normal;font-weight:600;letter-spacing:inherit;margin-inline:0}
 
-.biography{margin-top:clamp(26px,2.28vw,36px);max-width:var(--cw);color:var(--copy);animation:enter .93s .13s var(--ease) backwards}
-.biography .lead{font:422 clamp(20px,1.6vw,23px)/1.39 var(--serif);font-variation-settings:'opsz' 24;letter-spacing:-.009em;color:var(--ink);text-wrap:balance}
-.lead em{font-weight:436;letter-spacing:.001em;white-space:nowrap}
-.topics{font-size:clamp(16px,1.19vw,17px);margin-top:.79em;letter-spacing:-.004em;line-height:1.63;text-wrap:balance}
-.biography a,.term{position:relative;color:inherit;text-decoration:underline;text-decoration-color:var(--underline);text-underline-offset:.21em;text-decoration-thickness:1px;transition:color .28s,text-decoration-color .28s;cursor:pointer}
+.biography{margin-top:clamp(22px,2vw,30px);max-width:var(--cw);color:var(--copy);animation:enter .93s .13s var(--ease) backwards}
+.biography .lead{font:400 clamp(17.5px,1.38vw,20px)/1.56 var(--sans);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.lead em{font-style:normal;font-weight:600;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.topics{font-size:clamp(15.5px,1.12vw,16.5px);margin-top:.72em;letter-spacing:-.004em;line-height:1.65;text-wrap:balance}
+.biography a,.term{position:relative;color:var(--ink);text-decoration:underline;text-decoration-color:var(--underline);text-underline-offset:.24em;text-decoration-thickness:1px;transition:color .22s,text-decoration-color .22s;cursor:pointer}
 .biography .lead a{text-decoration:none}
-.biography .lead a::after{content:'';position:absolute;bottom:.13em;left:0;right:0;height:1px;background:var(--underline);transition:background .28s}
-.biography .lead a:hover:after{background:currentColor}
-.biography .term{color:inherit;white-space:nowrap;text-decoration-color:color-mix(in srgb,var(--blue) 27%,var(--paper));text-underline-offset:.22em}
+.biography .lead a::after{content:'';position:absolute;bottom:.08em;left:0;right:0;height:1px;background:var(--underline);transition:background .22s}
+.biography .lead a:hover:after{background:var(--blue)}
+.biography .term{color:var(--ink);white-space:nowrap;text-decoration-color:var(--underline);text-underline-offset:.24em}
 .biography a:hover,.biography .term:hover,.biography .term.on{color:var(--blue);text-decoration-color:var(--blue)}
-.socials{position:relative;z-index:1;width:max-content;gap:clamp(17px,1.72vw,26px);margin-top:clamp(19px,1.55vw,28px);animation:enter .96s .22s var(--ease) backwards;color:var(--copy)}
-.socials a{font-size:clamp(13px,1.02vw,14px);font-weight:490;height:36px;gap:.48em}
+.socials{position:relative;z-index:1;width:max-content;gap:clamp(16px,1.65vw,24px);margin-top:clamp(20px,1.6vw,28px);animation:enter .96s .22s var(--ease) backwards;color:var(--copy)}
+.socials a{font-size:clamp(13px,1vw,14px);font-weight:500;height:36px;gap:.48em}
 .socials svg{width:1.17em;height:1.17em}
 .socials a:nth-child(4) svg{width:.97em;height:.97em}
 .socials a:nth-child(4)>span{display:none}
@@ -31,7 +31,7 @@
 .hand{clip-path:inset(0 0 0 -1px);transition:clip-path 1.02s cubic-bezier(.58,.02,.14,.99)}
 .scene.ascii #asciiHand{clip-path:inset(0 0 0 0)}
 .scene.ascii .hand{clip-path:inset(0 0 0 100%)}
-#sky{top:-7.894737%;bottom:auto;height:107.894737%;pointer-events:auto;clip-path:inset(0 0 0 5.7%);touch-action:pan-y}
+#sky{top:-12.171053%;bottom:auto;height:112.171053%;pointer-events:auto;clip-path:inset(0 0 0 5.7%);touch-action:pan-y}
 .player{position:absolute;z-index:3;bottom:calc(var(--breath) - 14px);right:-4px;gap:22px;animation:appear 1.25s .35s backwards;color:var(--quiet)}
 .player button{position:relative;font-size:12.5px;letter-spacing:.005em;gap:7px;min-height:35px;font-weight:495}
 .player .icon{width:16px;height:16px}
@@ -52,8 +52,8 @@ html[lang="zh-CN"] :is(.plates,.ext,.navigation){line-break:strict}
 html[lang="zh-CN"] .term{font-weight:440}
 html[lang="zh-CN"] .studies .ext :is(a,button){font-weight:495}
 html[lang="zh-CN"] .studies .ext .zh{letter-spacing:.018em}
-.lead.zh{font-family:var(--serif);line-height:1.58;font-size:clamp(18px,1.42vw,20px);letter-spacing:.012em}
-.lead.zh em{font-style:normal;font-weight:540}
+.lead.zh{font-family:var(--sans);line-height:1.64;font-size:clamp(17px,1.35vw,19.5px);letter-spacing:0}
+.lead.zh em{font-style:normal;font-weight:600}
 
 .routes button[aria-pressed=false]:hover{text-decoration:underline;text-underline-offset:.3em}
 .player button::before{content:"";position:absolute;inset:-4px}
@@ -286,8 +286,8 @@ html:not([data-still]) .currentChoice.ready{transition:transform .44s cubic-bezi
   .studies .partial .plates{opacity:.67}
 }
 
-/* The drawing and the ceramic shell share the same contact point. */
-.rig{--cut:57%;--feather:7%}
+/* The drawing and the ceramic shell share the same contact point. Default to pure line art. */
+.rig{--cut:0%;--feather:6%}
 .hand{mask-image:linear-gradient(103deg,#000 calc(var(--cut) - var(--feather)),transparent calc(var(--cut) + var(--feather)))}
 .blueprint,#anatomy{position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
 .blueprint{mask-image:linear-gradient(103deg,transparent calc(var(--cut) - var(--feather)),#000 calc(var(--cut) + var(--feather) - 1%));transition:clip-path 1.02s cubic-bezier(.58,.02,.14,.99);clip-path:inset(0 0 0 -1px)}

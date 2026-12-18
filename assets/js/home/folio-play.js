@@ -1,961 +1,787 @@
-/* Visible time comes from the shared plate clock. The simulations own their input and pause states. */
+/* Animated visual abstracts. Scenes use the player's clock, including during seeks. */
 (() => {
   'use strict';
-  const cleanups = [];
-  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-  const text=(en,zh)=>document.documentElement.lang==='zh-CN'?zh:en;
-
-  // SWE-Shift, Table 2. Clean and Shifted are matched continuations,
-  // expressed in hundredths of a percentage point, in the paper's order.
-  const results=[
-    ['GPT-6 Astra',6735,2479],['Claude Fable 5.1',6201,1833],['Claude Opus 5',5376,1609],
-    ['GPT-5.6 Sol',4622,1256],['Kimi-K3',3141,1209],['DeepSeek V4-Pro',2937,1029],
-    ['DeepSeek V4-Flash',2365,863],['Kimi-K2.6',2050,797],['MiniMax-M3',1984,597],
-    ['GLM-5.3-Flash',1950,675],['MiniMax-M2.7',1947,591],['Devstral 2-123B',1944,529],
-    ['Agents-A1',1463,572],['Qwen3.8-27B',1317,543],['MiMo V2.5-Pro',1203,361],
-    ['Qwen3-30B-A3B',1123,116],['Qwen3-Coder-Next',1071,412]
-  ];
-  const percent=n=>(n/100).toFixed(2)+'%';
-
-  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-  const still=el=>!!el.closest('[data-still]');
-  // A pointer click can leave a button focused long after the pointer
-  // leaves. Reserve indefinite control for keyboard users and open menus.
-  const supportsOpen=CSS.supports('selector(select:open)');
-  function handling(row){
-    const active=document.activeElement;
-    return row.contains(active)&&(active.matches('button:focus-visible,select:focus-visible')||
-      (supportsOpen&&active.matches('select:open')));
+  const films = window.paperFilms ||= {};
+  const { sin, cos, PI, sqrt, abs } = Math;
+  const tau = PI * 2;
+  const sans = '"Hanken Grotesk", "PingFang SC", sans-serif';
+  const mono = '"JetBrains Mono", monospace';
+  const limit = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, u) => a + (b - a) * u;
+  const ease = (t, a, b) => {
+    const u = limit((t - a) / (b - a));
+    return u * u * (3 - 2 * u);
+  };
+  const interval = (t, a, b, c, d) => ease(t, a, b) - ease(t, c, d);
+  const series = (n, f) => Array.from({length: n + 1}, (_, i) => f(i / n, i));
+  function random(seed) {
+    return () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
   }
-  const mix=(a,b,t)=>a+(b-a)*t;
-  function listen(el,name,handler){
-    el.addEventListener(name,handler);
-    cleanups.push(()=>el.removeEventListener(name,handler));
+  function palette(s) {
+    const [paper, ink, gray, orange, blue] = s.dark
+      ? ['#111317', '#f4f5fa', '#a2aabb', '#ff965e', '#83b5ff']
+      : ['#ffffff', '#17191f', '#596372', '#ee672d', '#3968b5'];
+    return {paper, ink, gray, orange, blue};
   }
-  // The studio key is rendered in two registered layers. Cache the fine
-  // stippling and 126-section enamel bevel once, across all page turns.
-  let keyLayers;
-  function makeKey(){
-    const [base,top,lineBase,lineTop]=Array.from({length:4},()=>{
-      const layer=document.createElement('canvas');
-      layer.width=560;layer.height=505;
-      return layer;
-    });
-    const B=base.getContext('2d'),T=top.getContext('2d');
-    function plane(c,z=0){
-      c.translate(279,287-z*1.12);c.scale(1.12,1.12);
-      c.transform(.9,-.332,.53,.571,0,0)
-    }
-    function rect(c,x,y,w,h,r,fill,stroke,width=1){
-      c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);
-      if(fill){c.fillStyle=fill;c.fill()}
-      if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
-    }
-    function mat(c,x,y,u,v,colors){
-      const f=c.createLinearGradient(x,y,u,v);colors.forEach(([p,col])=>f.addColorStop(p,col));return f
-    }
-    function baseplate(){
-      // The open socket sits on the same surface as the other objects.
-      B.save();plane(B);
-      for(let i=0;i<34;i++){
-        const spread=i*1.6;
-        rect(B,2,19,288+spread*1.49,124+spread*1.21,18+spread*.64,'rgba(39,44,77,'+(.008*(1-i/34))+')')
-      }
-      const rim=mat(B,-167,22,149,-56,[[0,'#727784'],[.033,'#c9cdd4'],[.13,'#e4e2da'],[.18,'#838691'],[.21,'#f6f6f2'],[.44,'#b8bcbd'],[.74,'#626574'],[.94,'#d6d3c6'],[1,'#787f8a']]);
-      for(let i=9;i>=0;i--)rect(B,-i*.78,i*1.26,309,146,18,rim);
-      rect(B,0,0,309,146,18,'#eceae5','#f8f6f2',1.4);
-      rect(B,0,0,295,132,15,'#75829a','#acaeb1',2.6);
-      rect(B,0,7,283,114,12,'#102956','#88ecff',4.6);
-      rect(B,0,7,264,102,10,'#2f73cf','#102751',4.1);
-      rect(B,0,7,252,93,8,'#133263','#83edff',2.5);
-      B.restore()
-    }
-    function cap(){
-      // Extrude a rounded rectangle through a profile with two bevels.
-      const cobalt=mat(T,84,236,480,272,[[0,'#0f3566'],[.08,'#2362bc'],[.12,'#5eaae4'],[.145,'#aff6ff'],
-        [.17,'#3775b3'],[.22,'#0c3267'],[.49,'#173971'],[.88,'#0a2152'],[.96,'#225c9b'],[1,'#83e3ef']]);
-      T.save();plane(T);rect(T,0,0,302,140,16,'#0f216d','#092170',1.4);T.restore();
-      for(let i=0;i<=126;i++){
-        let u=i/126,z=64*1.12*u;
-        const inset=1+Math.pow(u,.82)*16+5.2*(1-Math.sqrt(1-Math.pow(u,13)))+(u<.06?(1-u/.06)**3*3:0);
-        T.save();
-        T.translate(0,-z);
-        T.transform(1,0,0,1,0,0);
-        T.beginPath();
-        T.save();plane(T);T.roundRect((-304+inset*2)/2,(-142+inset*1.6)/2,304-inset*2,142-inset*1.6,17-inset*.27);T.restore();
-        T.fillStyle=(i===9||i===10)?'#63e7ff':cobalt;T.fill();
-        T.fillStyle=u>.89?'rgba(255,255,255,'+(.44*((u-.89)/.11)**1.5)+')':'rgba(30,35,68,'+(.27*(1-u)**2)+')';
-        T.fill();
-        T.restore()
-      }
-      T.save();plane(T,64);
-      rect(T,0,0,260,106,12,mat(T,-86,-102,-43,118,[[0,'#85d9ff'],[.27,'#2774d4'],[.6,'#1547a1'],[.91,'#142b70'],[1,'#3c78c5']]),'#97f3ff',3.9);
-      rect(T,0,0,246,92,10,null,'#c4faff7f',1.9);
-      T.save();T.clip();
-      let seed=7149;const noise=()=>((seed=Math.imul(16807,seed)>>>0)%32767)/32767;
-      for(let i=0;i<5800;i++){T.fillStyle=noise()>.5?'#fff2':'#0001';T.fillRect(noise()*264-132,noise()*116-58,.76,.85)}
-      T.restore();
-      legend(T);T.restore()
-    }
-    function legend(T){
-      const paint=T.canvas===lineTop?'#1545ac':'#fcfcfa';
-      T.strokeStyle=paint;T.lineWidth=4.8;T.lineJoin='round';
-      T.stroke(new Path2D('M-80 -20L-60 2H-71V19H-89V2H-100Z'));
-      T.font='540 49px DM, Arial';T.textBaseline='middle';T.fillStyle=paint;T.fillText('Shift',-41,2)
-    }
-    // The sketch uses the very same projection and lettering as the enamel cap.
-    // The silhouette therefore stays registered through the entire change of scale.
-    function outline(){
-      const blue='#1539a6',wash='#ddedff',mid='#7798d8',black='#102e80',pen='#173d99',paper='#fbfaf7';
-      const b=lineBase.getContext('2d'),t=lineTop.getContext('2d');
-      for(const c of [b,t])c.clearRect(0,0,560,505);
-      b.save();plane(b);
-      b.setLineDash([7,8]);rect(b,0,0,339,176,21,null,mid,2.4);b.setLineDash([]);
-      rect(b,-5,10,309,146,18,wash,pen,3);
-      rect(b,0,0,309,146,18,paper,pen,3);
-      rect(b,0,0,289,123,16,wash,blue,3);
-      b.restore();
-      t.save();plane(t);rect(t,0,0,302,140,16,blue,black,3.4);t.restore();
-      const side=mat(t,80,200,473,270,[[0,'#81abed'],[.14,'#b9dafa'],[.21,'#ecf4ff'],[.84,'#deedff'],[1,'#aaccff']]);
-      for(let i=0;i<=44;i++){
-        const u=i/44;
-        t.save();plane(t,64*u);
-        const cut=i%7===0;
-        rect(t,0,0,302-42*u,140-34*u,16-4*u,i<6?pen:cut?blue:side,cut?pen:null,1.9);
-        t.restore()
-      }
-      t.save();plane(t,64);
-      rect(t,0,0,260,106,12,mat(t,-120,-55,125,50,[[0,'#f5fbff'],[.34,'#deedff'],[.72,'#f2f8ff'],[1,'#bdd9ff']]),blue,3);
-      rect(t,0,0,244,90,8,null,'#8eb5ed',1.45);
-      legend(t);t.restore()
-    }
-
-    baseplate();cap();outline();
-    return (g,height,press,material)=>{
-      const finish=ease(material);
-      g.clearRect(0,0,448,348);
-      g.save();
-      g.translate(-55,-63);
-      if(finish<1){g.globalAlpha=1-finish;g.drawImage(lineBase,0,0)}
-      g.globalAlpha=finish;
-      if(finish>0)g.drawImage(base,0,0);
-      g.save();g.globalAlpha=.36+.64*finish;plane(g);
-      for(let i=0;i<16;i++){
-        const s=i*3;
-        rect(g,3+height*.12-s*.25,8+height*.36,260+s*1.59,87+s*1.37,24+s*.5,'rgba(5,12,67,'+(0.018+.007*press)+')')
-      }
-      g.restore();
-      // A translucent switch socket is visible only while the key is lifted.
-      g.save();plane(g);
-      const light=mat(g,-105,0,105,0,[[0,'#1c418c'],[.28,'#69d6ff'],[.45,'#eafdff'],[1,'#184eae']]);
-      for(let j=0;j<3;j++){
-        const y=4-j*height*.17;
-        rect(g,0,y,202,76,7,finish>.5?light:'#c4d9f8',finish>.5?'#93eeff':'#1539a6',2);
-      }
-      rect(g,0,4-height*.33,173,58,6,'#163879','#ff9b50',3.5);
-      g.restore();
-      g.save();g.globalAlpha=1;g.setLineDash([3,5]);g.strokeStyle='#6888c9';g.lineWidth=2-finish;
-      for(let x of [-142,142])for(let y of [-60,60]){
-        const xx=279+1.12*(.9*x+.53*y),yy=287+1.12*(-.332*x+.571*y);
-        g.beginPath();g.moveTo(xx,yy);g.lineTo(xx,yy-height);g.stroke()
-      }g.restore();
-      if(finish<1){g.globalAlpha=1-ease((finish-.16)/.84);g.drawImage(lineTop,0,-height,560,505)}
-      if(finish>0){g.globalAlpha=ease(finish/.84);g.drawImage(top,0,-height,560,505)}
-      g.restore();
-
+  function fade(c, k, render) {
+    if (k < 0.002) return;
+    c.save();
+    c.globalAlpha *= limit(k);
+    render();
+    c.restore();
+  }
+  function curve(c, points, color, w = 1.5, fill) {
+    c.beginPath();
+    for (const p of points) c.lineTo(p[0], p[1]);
+    if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); }
+    if (color) { c.lineWidth = w; c.strokeStyle = color; c.stroke(); }
+  }
+  function dot(c, p, r, fill, stroke, w = 1.4) {
+    c.beginPath(); c.arc(p[0], p[1], r, 0, tau);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.lineWidth = w; c.strokeStyle = stroke; c.stroke(); }
+  }
+  function gradient(c, a, b, ...colors) {
+    const g = c.createLinearGradient(a[0], a[1], b[0], b[1]);
+    colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+    return g;
+  }
+  function label(c, text, x, y, size, color, align = 'left', weight = 550, font = sans) {
+    c.font = weight + ' ' + size + 'px ' + font;
+    c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle';
+    c.fillText(text, x, y);
+  }
+  // A right-handed stage. z is elevation, positive y moves away from the lens.
+  function lens(yaw, angle, f, cx, cy, focal = Infinity) {
+    const a = cos(yaw), b = sin(yaw), h = cos(angle), v = sin(angle);
+    return (x, y, z = 0) => {
+      const d = y * a - x * b;
+      const k = f / (1 + (d * h - z * v) / focal);
+      return [cx + (x * a + y * b) * k, cy - (d * v + z * h) * k, k];
     };
   }
 
-  function rack(){
-    // The front of each prism starts at y=0, without a minimum bar height.
-    const h=n=>n*.012;
-    const bars=results.map(([name,a,b],i)=>{
-      const y=h(a);
-      return `<g transform="translate(${25+i*12} 91)" data-agent="${i}">
-        <path class="wp-ghost" d="M0 0V-${y}h6l3 -2V-2M0 -${y}l3 -2h6"/>
-        <g clip-path="url(#wp-crop)">
-          <g class="wp-level">
-            <path d="M0 -${y}h6V3H0Z" class="wp-front"/>
-            <path d="M0 -${y}h6V3H0Z" fill="url(#wp-polish)" class="wp-glaze" stroke="none"/>
-            <path d="M6 -${y}l3 -2V3H6Z" class="wp-side"/>
-            <g class="plate-solid" stroke="none">
-              <path d="M6 -${y}l3 -2V3H6Z" fill="url(#wp-reflection)"/>
-              <path d="M.7 -${y}V0" stroke="#b8fcff" stroke-width=".74"/>
-            </g>
-            <path d="M0 -${y}l3 -2h6l-3 2Z" class="wp-top"/>
-            <path d="M0 -${y}h6" class="plate-solid" stroke="#93f5ff" stroke-width="1"/>
-          </g>
-        </g>
-        <path d="M0 0h6l3 -2" fill="none"/>
-        <circle class="wp-pin" cx="3" cy="5.2" r="2.15"/>
-        <rect x="-1.5" y="-86" width="12" height="95" fill="transparent" stroke="none"/>
-      </g>`;
-    }).join('');
-    return `<svg class="wp-rack" viewBox="0 0 246 101" aria-hidden="true">
-      <defs>
-        <linearGradient id="wp-polish" x1="0%" x2="100%">
-          <stop stop-color="#164693"/><stop offset=".2" stop-color="#296aba"/>
-          <stop offset=".36" stop-color="#a9f9ff"/><stop offset=".54" stop-color="#5aacf7"/>
-          <stop offset="1" stop-color="#173d7d"/>
-        </linearGradient>
-        <linearGradient id="wp-reflection" x2=".2" y2="1">
-          <stop stop-color="#185599"/><stop offset=".17" stop-color="#356cb0"/>
-          <stop offset=".51" stop-color="#122a63"/><stop offset=".85" stop-color="#235488"/>
-          <stop offset="1" stop-color="#77deff"/>
-        </linearGradient>
-        <linearGradient id="wp-contact" x2="0" y2="1">
-          <stop stop-color="#bde7ff"/><stop offset="1" stop-color="#123e7c"/>
-        </linearGradient>
-        <clipPath id="wp-crop"><path d="M-1 -86H10V-2L6 0H-1Z"/></clipPath>
-        <pattern id="wp-hatch" patternUnits="userSpaceOnUse" width="3" height="3">
-          <path d="M0 3L3 0" stroke="#537ed7" stroke-width=".7"/>
-        </pattern>
-      </defs>
-      <g transform="matrix(1 -.049 0 1 0 3)">
-      <g class="plate-solid">
-        <path d="M20 97h212l10 -9H30Z" fill="url(#wp-contact)" opacity=".52"/>
-        <path d="M20 97h212l10 -9" stroke="#2052a3" stroke-width=".88" fill="none"/>
-        <path d="M20 96h212" stroke="#78edff" stroke-width="1.4"/>
-      </g>
-      <g fill="none" stroke="#aac0e4" stroke-width=".56">
-        ${Array.from({length:18},(_,i)=>`<path d="M${23+i*12} 97l14 -10"/>`).join('')}
-        <path d="M20 97h212m-208-3h212m-205-5h211m-208-3h211M20 91H237M20 5V91"/>
-        <path d="M20 19H129M20 55H118" stroke-dasharray="2 3"/>
-        <path d="M16 19h5M16 55h5M16 91h5" stroke="#1c4599"/>
-      </g>
-      <g fill="#405c8c" font-size="10" text-anchor="end">
-        <text x="14" y="22">60</text><text x="14" y="58">30</text><text x="14" y="94">0</text>
-      </g>
-      <g class="wp-signal" fill="none" stroke-linecap="round">
-        <path stroke="#6e9dd4" stroke-width=".52"/>
-        <path stroke="#5589d7" stroke-width=".74"/>
-        <path stroke="#a5c1e3" stroke-width=".62"/>
-        <path pathLength="1" stroke="#f06a2b" stroke-width="1.8" stroke-dasharray=".04 1"/>
-      </g>
-      <g stroke="#194696" stroke-linejoin="round" stroke-width=".71">${bars}</g></g>
-    </svg>`;
-  }
-
-  function swe(el){
-    const row=el.closest('.work-row'), links=row.querySelector('.links');
-    el.classList.add('wp-swe');
-    el.innerHTML=`${rack()}
-      <button type="button" class="wp-key" aria-pressed="false" aria-label="${text('Toggle a mid-task workspace change','切换任务执行期间的工作区变更')}"><canvas width="448" height="348" aria-hidden="true"></canvas></button>
-      <div class="wp-actions">
-        <label class="wp-agent"><select aria-label="${text('Coding agent','编程智能体')}">
-          ${results.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}
-        </select></label>
-      </div>`;
-    links.insertAdjacentHTML('beforeend',`
-      <div class="wp-pair" role="group" aria-label="${text('Success rates from the same saved state','从同一保存状态继续执行的成功率')}">
-        <button type="button" data-state="clean">${text('Clean','原始')} <b></b></button>
-        <span aria-hidden="true">→</span>
-        <button type="button" data-state="shifted">${text('Shifted','变更后')} <b></b></button>
-        <output class="wp-announcement" aria-live="polite"></output>
-      </div>`);
-    const select=el.querySelector('select'), key=el.querySelector('.wp-key');
-    const bars=el.querySelectorAll('[data-agent]');
-    const pair=links.querySelector('.wp-pair'), values=pair.querySelectorAll('button');
-    const keyCtx=key.querySelector('canvas').getContext('2d');
-    keyLayers ||= makeKey();
-    const signal=el.querySelectorAll('.wp-signal path');
-    let stacked=false;
-    const columns=[...bars].map((bar,i)=>({
-      level:bar.querySelector('.wp-level'),ghost:bar.querySelector('.wp-ghost'),
-      drop:.012*(results[i][1]-results[i][2]),z:0,start:0
-    }));
-    let shifted=false,time=0,cycle=1.8,at=2,hold=0,pressDepth=0,velocity=0,material=0;
-    // Route the key signal behind the rack to the selected bar only.
-    // The endpoint lies on the actual measured height throughout a drop.
-    function wiring(i){
-      const x=29+12*i,y=89-.012*results[i][1]+columns[i].z*columns[i].drop;
-      const bend=Math.min(23,Math.abs(172-x)*.29+4);
-      signal.forEach((wire,k)=>{
-        const j=k===3?0:k-1;
-        const lead=stacked?`M114 -43C${74-6*j} -31`:`M169 ${39+2*j}C${150-5*j} ${39+3*j}`;
-        wire.setAttribute('d',`${lead} ${x+5*j} ${y-bend+5*j} ${x} ${y}`);
-      });
-    }
-    function sync(manual){
-      const i=Number(select.value), [name,a,b]=results[i];
-      wiring(i);
-      key.setAttribute('aria-pressed',String(shifted));
-      el.classList.toggle('wp-shifted',shifted);
-      bars.forEach((bar,j)=>bar.classList.toggle('wp-picked',j===i));
-      values.forEach((btn,j)=>{
-        btn.setAttribute('aria-pressed',String(j===Number(shifted)));
-        btn.querySelector('b').textContent=percent(j?b:a);
-      });
-      if(manual)pair.querySelector('output').textContent=text(
-        `${name}. Clean ${percent(a)}. Shifted ${percent(b)}. Showing ${shifted?'Shifted':'Clean'}.`,
-        `${name}。原始 ${percent(a)}，变更后 ${percent(b)}。当前显示${shifted?'变更后':'原始'}。`);
-    }
-    function paint(dt,finish,snap=false){
-      const target=+shifted;
-      if(snap){pressDepth=target;velocity=0}
-      else for(let j=0;j<5;j++){
-        const k=dt/5;
-        velocity+=((target-pressDepth)*345-velocity*28)*k;
-        pressDepth+=velocity*k;
-      }
-      if(material!==finish){
-        material=finish;
-        el.style.setProperty('--wp-gloss',String(material));
-      }
-      const lift=(1-pressDepth)*(35+12*Math.sin(time*2.05)+6*material)+3;
-      keyLayers(keyCtx,lift,pressDepth,material);
-      if(at<1.2||snap){
-        at+=dt;
-        columns.forEach((col,j)=>{
-          const f=snap?1:ease((at-.026*j)/.64);
-          const level=mix(col.start,target,f);
-          if(level===col.z)return;
-          col.z=level;
-          col.level.setAttribute('transform',`translate(0 ${level*col.drop})`);
-          col.ghost.style.opacity=String(.72*ease(level*5));
-        });
-        wiring(+select.value);
-        signal[3].setAttribute('stroke-dashoffset',-.96*ease(at/.53));
-        signal[3].setAttribute('opacity',1-ease((at-.44)/.24));
-      }
-    }
-    function set(value,manual=true){
-      if(value!==shifted){
-        shifted=value;
-        cycle=at=0;
-        columns.forEach(col=>col.start=col.z);
-      }
-      if(manual){hold=10;cycle=shifted?3.85:4.35}
-      sync(manual);
-      if(manual&&(still(el)||!row.classList.contains('is-playing')))paint(0,material,true);
-    }
-    select.onchange=()=>set(shifted);
-    key.onclick=()=>set(!shifted);
-    values.forEach((btn,j)=>btn.onclick=()=>set(!!j));
-    bars.forEach((bar,i)=>bar.addEventListener('click',()=>{select.value=i;set(shifted)}));
-    listen(el,'plateframe',({detail:{dt,material}})=>{
-      hold=Math.max(0,hold-dt);
-      if(!hold&&!handling(row)){
-        time+=dt;cycle+=dt;
-        if(cycle>(shifted?3.85:4.35))set(!shifted,false);
-      }
-      paint(dt,material);
-    });
-    listen(el,'platefinish',e=>paint(0,e.detail.material));
-    const observer=new ResizeObserver(([{contentRect:r}])=>{
-      // In the compact layout the key floats above the entire rack.
-      stacked=r.height>r.width*.7;
-      wiring(+select.value);
-    });
-    observer.observe(el);
-    cleanups.push(()=>observer.disconnect());
-    sync(false);paint(0,0);
-  }
-
-  const width=320, height=124, radius=.205;
-  const initial=()=>({yaw:.283,tilt:.39,u:.24,v:.13});
-  // Adapted from the live MindRL relief shader. Camera-independent wave
-  // coordinates keep the selected reward fixed when the model rotates.
-  function geometry(view,small,scene){
-    const c=Math.cos(view.yaw),s=Math.sin(view.yaw),a=Math.cos(view.tilt),b=Math.sin(view.tilt);
-    const points=[],faces=[],cols=small?48:72,rows=small?14:26;
-    const xScale=1.72,zScale=.78;
-    const depth=Math.abs(s)*xScale+Math.abs(c)*zScale;
-    const breadth=Math.abs(c)*xScale+Math.abs(s)*zScale;
-    const top=Math.max(.72,depth*b+.18*a),bottom=depth*b+.36*a;
-    const zoom=Math.min(150/breadth,114/(top+bottom));
-    const cy=4+zoom*top;
-    function wave(u,v){
-      const {time:t,ar,blocks}=scene;
-      const X=.94*u+.17*v,Z=.84*v-.57*u;
-      const x=1.52*(X-scene.x),z=Z-scene.z;
-      const d=2.8*(x+.22*z)**2+4.6*(z-.028)**2;
-      const focus=Math.exp(-d);
-      const hills=.089*Math.sin(6.27*X-2.2*Z+.47*t)*Math.cos(3.3*Z+t*.32)
-        +.057*Math.sin(4.96*X+3.7*Z+1.4+.43*t)+.044*Math.cos(2.04*X-5.4*Z+t*.56);
-      const ripple=.061*Math.sin(5.8*Math.sqrt(d+.01)-t*.98)*Math.sqrt(focus);
-      const h=-.152+.331*focus+hills*(1-focus)+ripple-.005*Z;
-      const flow=h+.04*Math.sin(5.8*u+3.3*v+.77*t);
-      const freq=6*u+6;
-      const step=Math.floor(freq)+ease((freq%1-.29)/.42);
-      const serial=.91*h-.017+.05*Math.cos(step*2.37+v*1.1+t*.96);
-      // Ease across terraces. A hard round here makes every block pop
-      // between two levels as the reward travels over a boundary.
-      const level=h/.092, floor=Math.floor(level);
-      const block=.092*(floor+ease((level-floor-.19)/.62));
-      return clamp(flow+(serial-flow)*ar+(block-flow)*blocks,-.34,.20);
-    }
-    function project(p,h){
-      const x=p.u*xScale,z=p.v*zScale,d=z*c-x*s;
-      p.depth=d*a+h*b;p.h=h;
-      p.size=zoom*18/(18-p.depth);
-      p.x=width/2+(x*c+z*s)*p.size;
-      p.y=cy+(d*b-h*a)*p.size;
-      return p;
-    }
-    const at=(u,v,h=wave(u,v))=>project({u,v},h);
-    // The topology and paint order only change when the camera moves.
-    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const p=at(2*i/cols-1,2*j/rows-1);
-      points.push(p);
-      if(i&&j){
-        const k=points.length-1;
-        const q=[points[k-cols-2],points[k-cols-1],p,points[k-1]];
-        faces.push({q,depth:(q[0].depth+p.depth)/2});
-      }
-    }
-    faces.sort((x,y)=>x.depth-y.depth);
-    const ribbons=Array.from({length:rows+1},(_,i)=>points.slice(i*(cols+1),(i+1)*(cols+1)));
-    if(c<0)ribbons.reverse();
-    function refresh(){
-      for(const p of points)project(p,wave(p.u,p.v));
-    }
-    // Follow the actual plate under the path, even on the stepped relief.
-    // Evaluating the discrete height function between vertices would jump
-    // when a token crossed a cell boundary.
-    function surface(u,v){
-      const x=(1+u)*cols/2,z=(1+v)*rows/2;
-      const i=Math.min(cols-1,Math.floor(x)),j=Math.min(rows-1,Math.floor(z));
-      const k=j*(cols+1)+i;
-      const row=n=>mix(points[n].h,points[n+1].h,x-i);
-      return at(u,v,mix(row(k),row(k+cols+1),z-j));
-    }
-    return {faces,at,surface,refresh,cols,ribbons};
-  }
-
-  function pick(faces,x,y){
-    let best=Infinity, point;
-    for(let i=faces.length-1;i>=0;i--){
-      const q=faces[i].q;
-      for(const p of q){
-        const dist=(p.x-x)**2+(p.y-y)**2;
-        if(dist<best){ best=dist;point=p }
-      }
-      // Two barycentric triangles per cell for continuous dragging.
-      for(let j=1;j<=2;j++){
-        const A=q[0],B=q[j],C=q[j+1];
-        const bx=B.x-A.x,by=B.y-A.y,cx=C.x-A.x,cy=C.y-A.y;
-        const det=bx*cy-by*cx;
-        if(Math.abs(det)<1e-6) continue;
-        const t=((x-A.x)*cy-(y-A.y)*cx)/det;
-        const r=((y-A.y)*bx-(x-A.x)*by)/det;
-        if(t>=0 && r>=0 && t+r<=1) return {
-          u:A.u*(1-t-r)+B.u*t+C.u*r,v:A.v*(1-t-r)+B.v*t+C.v*r
-        };
-      }
-    }
-    return point;
-  }
-
-  // Draw silk-thin cross sections from back to front. Each opaque strip
-  // masks the previous contour on a fold. The second set of lines follows
-  // the projected slope and becomes lighter where the lines bunch up.
-  const washes=Array.from({length:33},(_,m)=>Array.from({length:65},(_,n)=>{
-    const t=m/32,v=n/64;
-    const sheen=Math.exp(-((v-.28)**2)*32);
-    return 'rgb('+[mix(253-v*21,234-220*v,t),mix(253-v*10,251-199*v+53*sheen,t),
-      mix(250+v*4,255-138*v*v+17*sheen,t)].map(Math.round).join(',')+')';
-  }));
-  function drawMesh(ctx,geo,finish,small,scene){
-    const {ribbons,cols}=geo,rows=ribbons.length-1;
-    const palette=washes[Math.round(finish*32)],k=small?1.52:1;
-    const sweep=(scene.time*.265+.08)%1*14-1;
-    const up=1-2*Number(ribbons[0][0].v>0);
-    const shadeWire='rgba(22,78,190,'+(.40-.22*finish)+')';
-    const thread='rgba(26,78,179,'+(.66-.42*finish)+')';
-    const cross=small?4:3;
-    function arc(row,back=false,path=ctx){
-      const step=back?-1:1;
-      for(let i=back?cols-1:1;i>0&&i<cols;i+=step){
-        const a=row[i],b=row[i+step];
-        path.quadraticCurveTo(a.x,a.y,(a.x+b.x)*.5,(a.y+b.y)*.5);
-      }
-      const end=row[back?0:cols];
-      path.lineTo(end.x,end.y);
-    }
-    ctx.lineJoin='round';ctx.lineCap='round';
-    if(finish>.005){
-      // Fold a thin glass edge around the moving surface. Trace the same
-      // perimeter twice to reveal the refracted depth without a drop shadow.
-      const outline=new Path2D(),back=ribbons[0];
-      outline.moveTo(back[0].x,back[0].y);arc(back,false,outline);
-      for(const row of ribbons)outline.lineTo(row[cols].x,row[cols].y);
-      arc(ribbons[rows],true,outline);
-      for(let j=rows-1;j>=0;j--)outline.lineTo(ribbons[j][0].x,ribbons[j][0].y);
-      outline.closePath();
-      ctx.save();
-      ctx.translate(.4,3.2);ctx.globalAlpha=.7*finish;
-      ctx.fillStyle='#315897';ctx.fill(outline);
-      ctx.strokeStyle='#122e6a';ctx.lineWidth=1.22;ctx.stroke(outline);
-      ctx.translate(-.1,-1.48);ctx.strokeStyle='#95f9ff';ctx.stroke(outline);
-      ctx.restore();
-    }
-    for(let j=0;j<=rows;j++){
-      const p=ribbons[j],prev=ribbons[j-1];
-      const first=p[0],last=p[cols];
-      if(prev){
-        const wash=ctx.createLinearGradient(first.x,first.y,last.x,last.y);
-        for(let i=0;i<=cols;i+=cross){
-          const q=p[i],dx=p[Math.min(i+1,cols)].h-p[Math.max(0,i-1)].h;
-          const dz=q.h-prev[i].h;
-          const drift=12*i/cols;
-          const pulse=scene.ar*Math.exp(-3*(Math.round(drift)-sweep)**2)
-            +scene.blocks*Math.exp(-1.35*(Math.floor(drift/3)*3+1.5-sweep)**2);
-          const slope=dx*(cols/72)*2.9+dz*up*(rows/26)*4.3;
-          const shade=clamp(.37-.69*q.h-slope+.26*pulse,.015,.98);
-          wash.addColorStop(i/cols,palette[Math.round(64*shade)]);
-        }
-        ctx.beginPath();ctx.moveTo(first.x,first.y);arc(p);
-        ctx.lineTo(prev[cols].x,prev[cols].y);arc(prev,true);ctx.closePath();
-        ctx.fillStyle=wash;ctx.fill();
-        ctx.beginPath();
-        for(let i=cross;i<cols;i+=cross){
-          ctx.moveTo(prev[i].x,prev[i].y);ctx.lineTo(p[i].x,p[i].y);
-        }
-        ctx.lineWidth=.41*k;ctx.strokeStyle=shadeWire;ctx.stroke();
-        ctx.beginPath();ctx.moveTo(prev[0].x,prev[0].y);ctx.lineTo(first.x,first.y);
-        ctx.moveTo(prev[cols].x,prev[cols].y);ctx.lineTo(last.x,last.y);
-        ctx.strokeStyle='#224eaa';ctx.lineWidth=.91*k;ctx.stroke();
-      }
-      if(!prev)continue;
-      // Ink the shared edge after both strips are laid down. Offset the
-      // thread of reflected light along the near side of the same cut.
-      const contour=new Path2D();
-      contour.moveTo(prev[0].x,prev[0].y);arc(prev,false,contour);
-      if(finish>.01&&j%3===0){
-        ctx.save();ctx.translate(0,.67*k);ctx.globalAlpha=.75*finish;
-        ctx.strokeStyle='#b0ffff';ctx.lineWidth=.68*k;ctx.stroke(contour);ctx.restore();
-      }
-      ctx.lineWidth=k*(j===1?1:j%5===0?.79:.46);
-      ctx.strokeStyle=j===1?'#133e97':j%5===0?'#1b4da7ac':thread;
-      ctx.stroke(contour);
-    }
-    const front=ribbons[rows];
-    ctx.beginPath();ctx.moveTo(front[0].x,front[0].y);arc(front);
-    ctx.strokeStyle='#133e97';ctx.lineWidth=1.18*k;ctx.stroke();
-  }
-
-  // Reward contours are sampled on the real displaced sheet under the
-  // ball. Clip at the edge of the sheet when the reader moves the target.
-  function rewardField(ctx,geo,state,finish,time){
-    ctx.save();
-    for(let i=0;i<3;i++){
-      const radius=.18+.125*i+.012*Math.cos(time*3-i);
-      ctx.beginPath();
-      let connect=false;
-      for(let j=0;j<=64;j++){
-        const a=j*Math.PI/32;
-        const u=state.u+radius*.61*Math.cos(a),v=state.v+radius*1.27*Math.sin(a);
-        if(Math.abs(u)>1||Math.abs(v)>1){connect=false;continue}
-        const p=geo.surface(u,v);
-        if(connect)ctx.lineTo(p.x,p.y);
-        else ctx.moveTo(p.x,p.y);
-        connect=true;
-      }
-      ctx.globalAlpha=(.76+.22*finish)/(1+.46*i);
-      ctx.strokeStyle=i===0?'#ee6629':finish>.5?'#9fffff':'#3164c0';
-      ctx.lineWidth=(i? .65 : 1.14)+.24*finish;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // Studio strip lights, a warm reflected floor and turning longitude lines.
-  function drawBall(ctx,p,base,r,finish,time){
-    ctx.save();ctx.translate(base.x+2,base.y);ctx.scale(1,.45);
-    const shadow=ctx.createRadialGradient(0,0,0,0,0,1.9*r);
-    shadow.addColorStop(0,'#7e3c207b');shadow.addColorStop(.48,'#ff773057');shadow.addColorStop(1,'#ff733000');
-    ctx.fillStyle=shadow;ctx.fillRect(-2*r,-2*r,4*r,4*r);ctx.restore();
-    ctx.save();
-    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(base.x,base.y);
-    ctx.strokeStyle='#fa812f';ctx.lineWidth=.96;ctx.setLineDash([2,2.2]);ctx.stroke();
-    ctx.restore();
-    ctx.save();ctx.translate(p.x,p.y);ctx.scale(r,r);
-    ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();
-    const ball=ctx.createLinearGradient(-.16,-1,.15,1);
-    for(const [t,color] of [[0,'#ffc05c'],[.26,'#ff7c24'],[.47,'#eb430b'],[.57,'#852514'],[.8,'#fa611e'],[1,'#ffb238']]){
-      ball.addColorStop(t,color);
-    }
-    ctx.fillStyle=ball;ctx.fillRect(-1,-1,2,2);
-    const gloss=ctx.createRadialGradient(-.37,-.51,.015,-.37,-.51,.55);
-    gloss.addColorStop(0,'#ffcf79');gloss.addColorStop(.38,'#ffa439aa');gloss.addColorStop(1,'#ff824200');
-    ctx.fillStyle=gloss;ctx.fillRect(-1,-1,2,2);
-    const rim=ctx.createRadialGradient(0,0,.83,0,0,1);
-    rim.addColorStop(0,'#fff09100');rim.addColorStop(1,'#ffd381b5');
-    ctx.fillStyle=rim;ctx.fillRect(-1,-1,2,2);
-    if(finish>.01){
-      ctx.save();ctx.globalAlpha=finish;
-      ctx.rotate(-.38);ctx.lineWidth=.047;ctx.strokeStyle='#fff1c3';
-      ctx.beginPath();ctx.arc(0,0,.924,0,Math.PI*.73);ctx.stroke();
-      ctx.beginPath();ctx.ellipse(0,.012,1.01,.197,0,0,Math.PI);ctx.strokeStyle='#feb345';ctx.stroke();
-      ctx.restore();
-    }
-    if(finish<1){
-      ctx.save();ctx.rotate(-.22);
-      ctx.globalAlpha=(1-finish)*.78;ctx.strokeStyle='#ffe5a6';ctx.lineWidth=.037;
-      for(let i=0;i<7;i++){
-        const dx=Math.cos(time*.32+i*Math.PI/7);
-        ctx.beginPath();ctx.moveTo(0,-1);
-        for(let j=1;j<=18;j++){
-          const a=j*Math.PI/18;ctx.lineTo(Math.sin(a)*dx,-Math.cos(a));
-        }
-        ctx.stroke();
-      }
-      for(const y of [-.77,-.42,0,.42,.77]){
-        const x=Math.sqrt(1-y*y);
-        ctx.beginPath();ctx.moveTo(-x,y);ctx.quadraticCurveTo(0,y+.31*x,x,y);ctx.stroke();
-      }
-      ctx.restore();
-    }
-    ctx.translate(-.36+.023*Math.sin(time),-.49);ctx.rotate(-.46);
-    ctx.fillStyle='#fffef6';ctx.fillRect(-.128,-.068,.256,.136);ctx.fillRect(-.10,.108,.20,.026);
-    ctx.beginPath();ctx.ellipse(1.02,.60,.045,.11,-.33,0,Math.PI*2);ctx.fillStyle='#ffdeae94';ctx.fill();
-    ctx.restore();
-  }
-
-  // Sample the current shaded scene. Keep the lightest slopes legible on paper.
-  function ascii(ctx,src,small){
-    const pixels=src.getImageData(0,0,width,height).data;
-    const dx=small?6:4,dy=small?9:6;
-    ctx.font=`bold ${dy+1}px monospace`;
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    for(let y=dy/2|0;y<height;y+=dy){
-      for(let x=dx/2;x<width;x+=dx){
-        const k=(y*width+x)*4;
-        if(pixels[k+3]<64)continue;
-        const red=pixels[k]>pixels[k+2];
-        const ramp=red?'O@#*':'·:+ox%#@';
-        const value=red?pixels[k+1]/220:(255-pixels[k])/210;
-        ctx.fillStyle=red?'#e2390a':'#17439d';
-        ctx.fillText(ramp[clamp(Math.floor(value*ramp.length),0,ramp.length-1)],x,y);
-      }
-    }
-  }
-
-  // One projected path through the selected reward. The marks illustrate
-  // update granularity only. Distances and heights carry no measured values.
-  const policies=[
-    ['AR','Use the exact probability ratio for each token, given its prefix.','给定前缀，逐个计算词元的精确概率比。'],
-    ['Parallel','Shrink parallel blocks when tokens depend more on each other.','词元之间的依赖越强，并行更新的块就越小。'],
-    ['Flow','As the flow policy drifts, anchor it more strongly to the reference.','流策略偏移越大，与参考策略的约束就越强。']
+  // SWE-Shift Table 2 matched pairs (hundredths of %)
+  const results = [
+    ['GPT-6 Astra', 6735, 2479], ['Claude Fable 5.1', 6201, 1833], ['Claude Opus 5', 5376, 1609],
+    ['GPT-5.6 Sol', 4622, 1256], ['Kimi-K3', 3141, 1209], ['DeepSeek V4-Pro', 2937, 1029],
+    ['DeepSeek V4-Flash', 2365, 863], ['Kimi-K2.6', 2050, 797], ['MiniMax-M3', 1984, 597],
+    ['GLM-5.3-Flash', 1950, 675], ['MiniMax-M2.7', 1947, 591], ['Devstral 2-123B', 1944, 529],
+    ['Agents-A1', 1463, 572], ['Qwen3.8-27B', 1317, 543], ['MiMo V2.5-Pro', 1203, 361],
+    ['Qwen3-30B-A3B', 1123, 116], ['Qwen3-Coder-Next', 1071, 412]
   ];
-  function trace(ctx,geo,state,policy,progress,small,phase){
-    const {u,v,yaw}=state;
-    const c=Math.cos(yaw),s=Math.sin(yaw);
-    // Sweep along the more visible axis, through the ball even after rotation.
-    const across=Math.abs(c)>Math.abs(s)*.55;
-    function at(t,offset=0){
-      const x=(t*2-1)*Math.sign(across?c:s);
-      const phase=across?x-u:x-v;
-      const y=clamp((across?v:u)+.18*Math.sin(phase*3.25)+offset,-1,1);
-      return across?geo.surface(x,y):geo.surface(y,x);
-    }
-    ctx.save();
-    ctx.lineCap='round'; ctx.lineJoin='round';
-    const k=small?1.48:1;
-    function line(a,b,color,weight,offset=0){
-      ctx.strokeStyle=color;ctx.lineWidth=weight*k;
-      ctx.beginPath();
-      const n=Math.ceil((b-a)*112)||1;
-      for(let i=0;i<=n;i++){
-        const p=at(a+(b-a)*i/n,offset);
-        ctx.lineTo(p.x,p.y);
-      }
-      ctx.stroke();
-    }
-    function token(t,r,ink){
-      const p=at(t);
-      ctx.beginPath();ctx.arc(p.x,p.y,r*k,0,Math.PI*2);
-      ctx.fillStyle=ink;ctx.fill();ctx.lineWidth=.98*k;ctx.strokeStyle='#fffdf6';ctx.stroke();
-    }
-    const ink='#092e91',warm='#ea4a13',paper='#fffcf5';
-    ctx.setLineDash([1,3.2]);
-    line(0,1,'#123f9dac',1,policy===2?.28:0);
-    ctx.setLineDash([]);
-    if(policy===2){
-      line(0,progress,paper,3.7);
-      line(0,progress,ink,1.48);
-      if(progress<1)token(progress,2.8,warm);
-      else for(let i=0;i<2;i++){
-        const t=(phase+i/2)%1;
-        const f=ease(Math.min(t,1-t)*12);
-        if(f>0)token(t,2.8*f,warm);
-      }
-    }else{
-      // More tightly coupled positions use smaller blocks.
-      const groups=policy===0?Array(12).fill(1):[4,3,2,2,1];
-      let start=0;
-      groups.forEach((count,j)=>{
-        const f=ease((progress*groups.length-j)*1.1);
-        const a=(start+.5)/12, b=(start+count-.5)/12;
-        const pulse=progress<1?0:Math.exp(-1.7*(j-phase*(groups.length+1)+1)**2);
-        if(f&&count>1){
-          line(a,b,paper,4.9*f);
-          line(a,b,ink,(3.15+.83*pulse)*f);
+  const percent = n => (n / 100).toFixed(2) + '%';
+  function highlightedAgent(s) {
+    return s.picked ? s.pick : s.t < 11.7 || s.t > 16 ? 0 : s.t < 13.9 ? 4 : 13;
+  }
+  films.swe = {
+    duration: 20,
+    pick: results.map(([name]) => [name, name]),
+    readout(s) {
+      const [name, a, b] = results[highlightedAgent(s)];
+      return name + '   ' + percent(a) + ' → ' + percent(b) + '   −' +
+        ((a - b) / 100).toFixed(2) + (s.zh ? ' 个百分点' : ' pp');
+    },
+    draw(c, s) {
+      const {t, zh, material} = s, {gray, orange, blue, ink, paper} = palette(s);
+      const selected = s.pick || 0;
+      const sweep = interval(t, 3.1, 8, 16, 20);
+      const chart = interval(t, 7, 10.8, 15.7, 18.3);
+      const stack = interval(t, 3.5, 6.4, 17.3, 19.45);
+      const flight = sin(PI * sweep);
+      const yaw = mix(-.2 + .14 * sin(t * tau / 20), PI / 2, .63 * sweep + .37 * chart);
+      const tilt = (.31 + .24 * flight + .06 * material) * (1 - chart);
+      const cx = 465 + 15 * chart - 55 * flight;
+      const cy = 275 + 29 * chart + 5 * sweep;
+      const zoom = 1.08 - .08 * chart - .19 * flight;
+      const P = lens(yaw, tilt, zoom, cx, cy, 1800 / ((1 - chart) * (1 + material * .4)));
+      const fork = -149, end = 160;
+      const tail = mix(-438, fork, chart);
+      const x = u => mix(fork, end, u);
+      const checkpoint = P(fork, 0);
+      const shift = 0.5 + 0.5 * cos(t * tau / 20);
+      const plane = ease(t, 4.6, 8.1);
+      const cut = x(plane);
+      // The branch is schematic. Only its termini encode measured paired rates.
+      const height = (i, j) => mix(j ? -115 : 116, (results[i][j + 1] / 100 - 35) * 4.25, sweep) * (1 - .34 * flight);
+      const depth = i => (i - mix(selected, 8, ease(stack,0,.34))) * 47.5 * (1 - .32 * flight);
+      const Q = (i, branch, u, offset = 0) => {
+        const level = ease(u, -.03, .86);
+        return P(x(u), depth(i) + offset, height(i, branch) * level);
+      };
+      const champion = highlightedAgent(s);
+      const key = i => +(i === champion);
+      fade(c, ease(chart, .7, 1), () => {
+        for (let rate = 0; rate <= 70; rate += 35) {
+          const y = cy - (rate - 35) * 4.25;
+          curve(c, [[90, y], [900, y]], gray + '42', 1.1);
+          label(c, rate + '%', 80, y, 22, gray, 'right');
         }
-        for(let i=0;i<count;i++){
-          if(f){
-            token(a+i/12,(count===1?2.73:1.46)*f*(1+.25*pulse),f<1?warm:count===1?ink:paper);
-            if(pulse>.01)token(a+i/12,(count===1?2.8:1.5)*pulse,warm);
+      });
+      const accent = (col, p, r) => {
+        dot(c, p, r + 3, paper);
+        dot(c, p, r, col);
+      };
+      // A sequence of fine cross sections makes the saved prefix visible.
+      // The same prefix is used for both continuations.
+      function strand(i, isHero) {
+        const y = depth(i), start = P(fork, y);
+        const L = P(tail, y);
+        const rng = random(i + 723);
+        fade(c, 1 - chart, () => {
+          const lead = gradient(c, L, start, gray + '00', gray, ink);
+          const amplitude = isHero ? 43 : 12;
+          curve(c, [L, start], lead, isHero ? 2.2 : 1.2);
+          c.beginPath();
+          for (let k = 1; k <= 70; k++) {
+            const f = k / 72, a = mix(tail, fork, f);
+            const z = (1.3 + 3.4 * rng() + amplitude * rng() ** 4)
+              * (.24 + .76 * sin(f * 11.6 + shift * 2) ** 2) * (1 - chart);
+            const lo = P(a, y, -z * .85), hi = P(a, y, z);
+            c.moveTo(lo[0], lo[1]); c.lineTo(hi[0], hi[1]);
+          }
+          c.lineWidth = isHero ? 2 : 1.15; c.strokeStyle = lead; c.stroke();
+          for (const j of [0, 1]) {
+            const color = j ? orange : blue;
+            const tracks = series(32, u => Q(i, j, u));
+            if (isHero) {
+              const broad = (23 + material * 6) * (1 - stack);
+              for (let row = -5; row <= 5; row++) {
+                const line = series(36, u => {
+                  const d = sin(PI * u) * broad * row / 5;
+                  const z = .91 * d + sin(u * 7 - t * tau / 5) * d * .32;
+                  return P(x(u), y + d, height(i, j) * ease(u, -.03, .86) + z);
+                });
+                curve(c, line, row % 5 ? color + '62' : color + 'b3', 1.2);
+              }
+              const head = (t * .25 + .025) % 1;
+              const path = series(18, f => Q(i, j, limit(head - (1 - f) * .3)));
+              curve(c, path, gradient(c, path[0], path[18], color + '00', color), 4.5);
+              dot(c, path[18], 5, color);
+            }
+            curve(c, tracks, isHero ? color : ink + 'a4', isHero ? 2.7 : 1.4);
+          }
+          dot(c, start, isHero ? 8.5 : 3, paper, ink, isHero ? 2.5 : 1.2);
+          if (isHero) dot(c, start, 3.8, ink);
+        });
+        const A = Q(i, 0, 1), B = Q(i, 1, 1);
+        const active = mix(+isHero, key(i), chart);
+        const width = 4 + 4 * active;
+        fade(c, stack, () => {
+          curve(c, [A, B], active > .5 ? ink : gray + '99', 1.7 + 1.2 * active);
+        });
+        accent(blue, A, width);
+        accent(orange, B, width);
+      }
+      for (let i = results.length - 1; i >= 0; i--) {
+        if (i !== selected) fade(c, stack, () => strand(i, false));
+      }
+      strand(selected, true);
+      fade(c, interval(t, 4.15, 5.3, 7.8, 9.4), () => {
+        const panel = [P(cut, -410, -165), P(cut, 410, -165), P(cut, 410, 176), P(cut, -410, 176)];
+        curve(c, panel, orange + 'ac', 1.4, gradient(c, panel[0], panel[2], orange + '12', orange + '3c'));
+        for (let i = 0; i < 17; i++) {
+          const a = Q(i, 0, plane), b = Q(i, 1, plane);
+          curve(c, [a, b], orange + '9b', 1.7);
+          dot(c, a, 3.9, blue); dot(c, b, 3.9, orange);
+        }
+      });
+      const first = 1 - interval(t, 2.8, 3.58, 19.2, 19.96);
+      fade(c, first, () => {
+        const [name, a, b] = results[selected];
+        fade(c, interval(t,.5,1.3,2.75,3.42),()=>{
+          curve(c, [[checkpoint[0],checkpoint[1]+16],[checkpoint[0],checkpoint[1]+76]],orange,1.6);
+          label(c, zh ? '工作区发生变化' : 'Workspace changes', checkpoint[0], checkpoint[1]+108, 27, orange, 'center');
+        });
+        label(c, name, 45, 58, 36, ink);
+        curve(c, [[checkpoint[0], checkpoint[1]-14], [checkpoint[0], checkpoint[1]-85]], gray, 1.2);
+        label(c, zh ? '同一检查点' : 'Same checkpoint', checkpoint[0], checkpoint[1]-110, 28, ink, 'center');
+        [a, b].forEach((rate, j) => {
+          const point = Q(selected, j, 1), col = j ? orange : blue;
+          label(c, j ? (zh ? '工作区变更' : 'Shifted') : (zh ? '工作区不变' : 'Clean'), point[0]+24, point[1]-26, 28, col);
+          label(c, percent(rate), point[0]+21, point[1]+22, 58, ink, 'left', 540);
+        });
+      });
+      // Let the trajectories pass under the caption without a hard panel edge.
+      fade(c, interval(t, 4.05, 4.48, 8.4, 8.8), () => {
+        c.globalCompositeOperation = 'destination-out';
+        c.translate(156, 50);
+        c.scale(2.25, 1);
+        const veil = c.createRadialGradient(0, 0, 86, 0, 0, 149);
+        veil.addColorStop(0, paper); veil.addColorStop(1, paper + '00');
+        c.fillStyle = veil;
+        c.fillRect(-149, -149, 298, 298);
+      });
+      fade(c, interval(t, 4.28, 4.85, 8.08, 8.5), () => {
+        label(c, zh ? '17 个智能体' : '17 coding agents', 45, 58, 36, ink);
+        label(c, zh ? '配对比较' : 'Paired runs', 45, 100, 27, gray);
+      });
+      fade(c, ease(chart, .48, 1), () => {
+        label(c, '17 / 17', 45, 60, 57, ink);
+        label(c, zh ? '成功率下降' : 'lower success rates', 46, 114, 30, gray);
+        const [name, a, b] = results[champion];
+        label(c, name, 914, 56, 34, ink, 'right');
+        label(c, percent(a), 710, 110, 43, blue, 'right');
+        label(c, '→', 749, 108, 36, gray, 'center');
+        label(c, percent(b), 915, 110, 43, orange, 'right');
+        [blue, orange].forEach((col, i) => {
+          dot(c, [344 + i * 173, 492], 6, col);
+          label(c, i ? (zh ? '工作区变更' : 'Shifted') : (zh ? '工作区不变' : 'Clean'), 360 + i * 173, 492, 25, col);
+        });
+      });
+    }
+  };
+  // Build the simulated returns once. Batching by reflectance avoids changing
+  // canvas state for each point as the camera moves through a scan.
+  function scan(seed, generate) {
+    const groups = [], rand = random(seed);
+    const point = (x, y, z, shade, width) => (groups[shade] ||= []).push(x, y, z, width);
+    generate(rand, point);
+    return groups;
+  }
+  function expose(c, P, groups, colors, dx = 0, dy = 0, dz = 0) {
+    groups.forEach((samples, i) => {
+      c.fillStyle = colors[i];
+      for (let p = 0; p < samples.length; p += 4) {
+        const [x, y, k] = P(samples[p] + dx, samples[p+1] + dy, samples[p+2] + dz);
+        if (k <= 0 || x < -3 || y < -3 || x > 963 || y > 543) continue;
+        const w = limit(k * samples[p+3], .85, 4);
+        c.fillRect(x, y, w, w);
+      }
+    });
+  }
+  function reticle(c, [x, y], w, h, col) {
+    for (const u of [-1, 1]) for (const v of [-1, 1]) {
+      curve(c, [[x+u*(w-19), y+v*h], [x+u*w, y+v*h], [x+u*w, y+v*(h-19)]], col, 2.3);
+    }
+  }
+  const tangerine = scan(983, (r, point) => {
+    for (let i = 0; i < 8600; i++) {
+      const z = r()*2-1, phi = tau*r(), radial = (54+1.5*r()) * sqrt(1-z*z);
+      const x = radial*cos(phi), y = radial*sin(phi);
+      const l = x/120 + y/155 - z*.46 + r()*.78;
+      point(x, y, z*(48 - 6*z**18), l < -.15 ? 0 : l < .63 ? 1 : l < 1.1 ? 2 : 3, .6 + 1.75*r());
+    }
+    for (let i = 0; i < 640; i++) {
+      const u = r(), v = r() - .5, h = v*sin(PI*u);
+      point(43*u, 11*u + 21*h, 46 + 25*u + 8*sin(PI*u) - 16*abs(h), h < 0 ? 4 : 5, .7+r());
+    }
+  });
+  const bowl = scan(827, (r, point) => {
+    for (let i = 0; i < 4800; i++) {
+      const u = sqrt(r()), a = r()*tau, rad = 128*u;
+      const z = 6 + 60*u**3.1;
+      point(rad*cos(a), rad*sin(a), z + r()*1.5, .5*r() + .44*u + sin(a)*.15 < .55 ? 0 : 1, .7 + r());
+    }
+  });
+  const mug = scan(128, (r, point) => {
+    for (let i = 0; i < 2900; i++) {
+      const z = r()*116, a = r()*tau, d = 41 + z*.053;
+      point(d*cos(a), d*sin(a), z, r() - sin(a)*.45 + cos(a)*.23 < .73 ? 0 : 1, .7+r());
+    }
+    for (let i = 0; i < 430; i++) {
+      const a = r()*PI;
+      point(-41-(33+5*r())*sin(a), 9*r(), 66 + (29+r()*6)*cos(a), 1, .7+r());
+    }
+  });
+  const bench = scan(188, (r, point) => {
+    for (let i = 0; i < 3600; i++) {
+      point(r()*1100-455, r()*540-225, r()*2, 0, .4+r()*.92);
+    }
+    for (let i = 0; i < 1500; i++) {
+      const rad = r()**1.43*162, a = tau*r();
+      point(rad*cos(a)+17, rad*sin(a), 0, 1, .8+r()*1.3);
+    }
+  });
+  const ring = (P, x, y, z, r, t0 = 0, t1 = tau) =>
+    series(72, u => [x+r*cos(mix(t0,t1,u)), y+r*sin(mix(t0,t1,u)), z]).map(p => P(...p));
+
+  // Vertical parallel-jaw end effector. The near and far fingers slide on the
+  // same rail and maintain contact until the orange is supported by the dish.
+  function gripper(c, P, s, gap, wrist) {
+    const {paper, ink, gray} = palette(s);
+    const shade = s.dark ? '#292e36' : '#e8ebee';
+    const steel = s.dark ? '#515763' : '#b4bac3';
+    const panel = (path, h, offset = 0, face = paper) => {
+      const layer = y => path.map(([x,z]) => P(x,y,z));
+      const a = layer(offset - h), b = layer(offset + h);
+      const winding = a.reduce((sum,[x,y],i) => {
+        const q = a[(i+1)%a.length];
+        return sum + x*q[1] - y*q[0];
+      },0);
+      curve(c, b, ink, 1.6, paper);
+      for (let i = 0; i < a.length; i++) {
+        const j = (i+1) % a.length;
+        const ux = a[j][0]-a[i][0], uy = a[j][1]-a[i][1];
+        const vx = b[i][0]-a[i][0], vy = b[i][1]-a[i][1];
+        if ((ux*vy - uy*vx)*winding >= 0) continue;
+        const quad = [a[i], a[j], b[j], b[i]];
+        curve(c, quad, gray, 1.2, path[i][1] === path[j][1] ? shade : steel);
+      }
+      curve(c, a, ink, 1.8, face);
+    };
+    const screw = (x,z,h,r=3.6) => {
+      const rim = radius => series(20, u => P(x+cos(u*tau)*radius, -h, z+sin(u*tau)*radius));
+      curve(c, rim(r), ink, 1.3, shade);
+      curve(c, rim(.51*r), null, 0, ink);
+    };
+    const cylinder = (r, lo, hi) => {
+      const yaw = Math.atan2(P(r,0,lo)[2]-P(-r,0,lo)[2], P(0,-r,lo)[2]-P(0,r,lo)[2]);
+      const near = z => ring(P, 0, 0, z, r, PI + yaw, tau + yaw);
+      const top = ring(P, 0, 0, hi, r);
+      curve(c, near(lo).concat(near(hi).reverse()), ink, 1.5,
+        gradient(c, P(-r,0,lo), P(r,0,lo), steel, paper, shade, steel, shade));
+      if (near(hi)[36][1] > P(0,0,hi)[1]) curve(c, top, ink, 1.6, paper);
+      if (near(lo)[36][1] < P(0,0,lo)[1]) curve(c,ring(P,0,0,lo,r),ink,1.6,shade);
+    };
+    fade(c, 1-wrist, () => {
+      cylinder(32, 145, 345);
+      cylinder(43, 147, 161);
+      cylinder(46, 142, 148);
+      cylinder(49, 121, 141);
+      panel([[-86,94],[-86,117],[-77,126],[77,126],[86,117],[86,94]],30);
+      panel([[-82,85],[-82,94],[82,94],[82,85]],25,0,shade);
+      for (let i=-1; i<=1; i+=2) {
+        screw(i*72,111,30); screw(i*50,111,30);
+        for (let k=0; k<12; k++) curve(c, [P(i*(43+k*3),-25,86),P(i*(43+k*3),-25,91)],gray,1);
+      }
+      curve(c, [P(-22,-30,106),P(22,-30,106)], ink, 2.2);
+    });
+    for (const d of [1,-1]) {
+      const shape = path => path.map(([x,z]) => [(gap+x)*d,z]);
+      fade(c, 1-wrist, () => {
+        panel(shape([[-18,69],[-18,86],[16,86],[16,69]]),22,0,steel);
+        panel(shape([[-9,70],[16,70],[21,58],[21,0],[14,-12],[6,-12],[6,34],[-9,47]]),17);
+        const aperture = shape([[4,60],[13,60],[13,27],[10,27],[10,46],[4,50]]);
+        curve(c, aperture.map(([x,z])=>P(x,-17,z)),gray,1.3,shade);
+        screw(d*(gap+3),77,22,3);
+      });
+      panel(shape([[0,-19],[6,-19],[9,-10],[9,27],[0,27]]),16,0,ink);
+      for (let k=-13; k<26; k+=5) curve(c, [P(d*(gap+1),-16,k),P(d*(gap+6),-16,k)],steel,1);
+    }
+  }
+
+  films.robot = {
+    duration: 20,
+    orbit: [.45,.18],
+    draw(c, s) {
+      const {zh, material} = s, {ink, gray, paper, orange} = palette(s);
+      const t = s.t % 20;
+      const wrist = interval(t, 2.1, 4.8, 6.4, 8.7);
+      const closed = interval(t, 5.3, 6.3, 12.5, 13.4);
+      const wide = interval(t, 6.8, 9.6, 11.5, 14.9);
+      const reset = ease(t, 16.7, 20);
+      const move = ease(t, 8.4, 11.5);
+      const travel = move*352, arc = sin(PI*move);
+      const lift = interval(t, 6.4, 8.8, 11, 12.5);
+      const z = 46 + lift*115 + arc*18 + move*8;
+      const up = (1-ease(t, .6, 4.8))*79 + ease(t, 13.4, 15.5)*245 - reset*166;
+      const near = interval(t, 3.4, 3.85, 7.15, 7.65);
+      const tilt = mix(.34 + sin(t*tau/20)*.1 + .27*wide + .27*move*(1-reset) + s.pitch, 1.53, wrist);
+      const yaw = .31 - .45*sin(t*tau/20) - .63*wide + s.yaw;
+      const zoom = 1.68 + .68*wrist - .68*wide - .1*move*(1-reset);
+      const camX = mix(travel,176,wide)+reset*648;
+      const camY = mix(106, 158, wide);
+      const lens3 = lens(yaw, tilt, zoom, 570 - 90*wide - 60*wrist, 277, 1410 - material * 380);
+      const P = (x,y,z0=0) => lens3(x-camX,y,z0-camY);
+      const clutched = t > 15.5 ? mix(352,1000,reset) : travel;
+      const k = 54.4 + (1-closed)*(25-15*move*(1-reset));
+      const hand = (x,y,h) => P(x+clutched,y+arc*42,h+z+up-8*reset);
+      const earth = [gray+'48', ink+'5b'];
+      const radius = (x,y,z,r,color,stroke) => curve(c,ring(P,x,y,z,r),color,stroke);
+      const fruit = (x,y,z) => {
+        const p = P(x,y,z);
+        const r = p[2]*53;
+        const light = c.createRadialGradient(p[0]-r*.38,p[1]-r*.5,0,p[0],p[1],r);
+        light.addColorStop(0,'#ffb64222'); light.addColorStop(.79,orange+'9b'); light.addColorStop(1,orange+'35');
+        dot(c,p,r*.96,light);
+        expose(c,P,tangerine,['#ffbb56','#ff8a2c',orange,s.dark?'#fc753f':'#c64612',ink,gray],x,y,z);
+      };
+      const station = (x, active) => {
+        expose(c,P,bench,[gray+'42',gray+'32'],x,0,0);
+        fade(c,.78,()=>{
+          expose(c,P,mug,earth,x-239,98,0);
+          radius(x-239,98,116,46,gray,1.6);
+          radius(x-239,98,115,42,gray,1.1);
+        });
+        expose(c,P,bowl,earth,x+352,0);
+        radius(x+352,0,66,128,ink,1.7);
+        radius(x+352,0,66,124,gray,1);
+        radius(x+352,0,8,43,gray+'a8',1.2);
+        const X = x + (active ? travel : 0);
+        const Y = active ? arc*42 : 0;
+        const Z = active ? z : 46;
+        fade(c,.65-lift*.45,()=>{
+          curve(c,ring(P,X+7,Y,7,51),null,0,gray+'35');
+        });
+        const center = P(X,Y,Z);
+        if (center[0] > -140 && center[0] < 1100 && center[1] < 670) fruit(X,Y,Z);
+        if (move && active) {
+          const edge = ring(P,x+352,0,66,128,PI+yaw,tau+yaw);
+          curve(c,edge,ink,1.5);
+        }
+      };
+      station(0,true);
+      if (t>13) station(1000,false);
+      fade(c, wide, () => {
+        const rail = u => P(352*u,42*sin(PI*u),46+125*sin(PI*u)**.61+u*8);
+        c.setLineDash([5,7]); curve(c,series(60,rail),gray,1.8); c.setLineDash([]);
+        curve(c,series(60,u=>rail(u*move)),orange,2.8);
+        for (let j=0;j<=8;j++) dot(c,rail(j/8),j%8 ? 3:6, paper,j/8<=move ? orange:gray,1.6);
+      });
+      gripper(c,hand,s,k,near);
+      const focus=P(clutched,arc*42,z-8*reset);
+      fade(c,1-interval(t,6.4,8.2,13,14.7)-interval(t,16,17,19,20),()=>{
+        const d = focus[2] * (62+sin(t*tau/4));
+        reticle(c,focus,d,d*.92,ink);
+        const scan = ease(t,.3,2.3);
+        fade(c,interval(t,.2,.53,1.8,2.3),()=>{
+          const x=focus[0]+d*(scan*2-1);
+          curve(c,[[x,focus[1]-d],[x,focus[1]+d]],orange,2.1);
+        });
+      });
+      // The tool call and its returned observation share one text baseline.
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      const vignette = c.createRadialGradient(140,60,145,140,60,260);
+      vignette.addColorStop(0,paper);
+      vignette.addColorStop(1,paper+'00');
+      c.fillStyle=vignette; c.fillRect(0,0,405,321);
+      c.restore();
+      const cue = (a,b,caption,verb,obj) => {
+        fade(c,a,()=>{
+          const x = 43, y = 56 + b*12;
+          label(c,caption,x,y,27,gray);
+          label(c,verb+'(',x,y+47,34,ink,'left',500,mono);
+          const next = x+c.measureText(verb+'(').width;
+          label(c,obj,next,y+47,34,orange,'left',500,mono);
+          label(c,')',next+c.measureText(obj).width,y+47,34,ink,'left',500,mono);
+        });
+      };
+      const grasp = 1 - interval(t,7.9,8.45,17.6,18.25);
+      const release = interval(t,8.45,9,13.2,13.8);
+      cue(grasp,1-grasp,near>.6 ? (zh?'腕部视角':'Wrist camera') : (zh?'工具调用':'Tool call'),'pick','"orange"');
+      cue(release,1-release,zh?'工具调用':'Tool call','place','"bowl"');
+      fade(c,interval(t,13.8,14.4,16.6,17.5),()=>{
+        label(c,zh?'执行反馈':'Observation',43,56,27,gray);
+        label(c,zh?'橙子已放入碗中':'Orange in bowl',42,106,38,ink);
+      });
+      label(c,zh?'仿真点云':'Simulated scan',43,493,22,gray);
+    }
+  };
+
+  // DIAL. Both commands use an identical T-junction and a common approach.
+  // Candidate plans are geometric illustrations, not sampled benchmark logs.
+  function vehicle(c, P, theme) {
+    const {ink, gray, paper} = theme;
+    const contour = (w, back, front, z, r) => {
+      const angles = [[w-r,front-r],[-w+r,front-r],[-w+r,back+r],[w-r,back+r]];
+      return angles.flatMap(([x,y],i) => series(5,u=>P(x+r*cos((i+u)*PI/2),y+r*sin((i+u)*PI/2),z)));
+    };
+    const base = contour(23,-47,51,4,10), belt = contour(22,-46,49,18,9);
+    const glass = contour(19,-37,29,19,8), roof = contour(16,-25,12,30,8);
+    curve(c,contour(28,-53,47,0,12),null,0,gray+'30');
+    for (const x of [-1,1]) {
+      for (const y of [-30,32]) {
+        const wheel = series(24,u=>P(x*23,y+9*cos(u*tau),9+9*sin(u*tau)));
+        curve(c,wheel,ink,1,ink);
+      }
+    }
+    for (let i = 0; i < base.length; i++) {
+      const j = (i+1)%base.length;
+      curve(c,[base[i],base[j],belt[j],belt[i]],gray,1,gray);
+    }
+    curve(c,belt,ink,1.9,paper);
+    for (let i = 0; i < glass.length; i++) {
+      const j = (i+1)%glass.length;
+      curve(c,[glass[i],glass[j],roof[j],roof[i]],ink,1,ink);
+    }
+    curve(c,roof,ink,1.6,paper);
+    for (const d of [-1,1]) {
+      curve(c,[P(d*13,30,19),P(d*17,43,18)],gray,1.2);
+      curve(c,[P(d*18,8,22),P(d*27,9,19),P(d*26,14,20),P(d*18,13,21)],ink,1.2,paper);
+      curve(c,[P(d*14,-45,17),P(d*20,-42,17)],theme.orange,2.6);
+      curve(c,[P(d*19,-6,19),P(d*16,-6,30)],paper,1.5);
+    }
+  }
+  const crown = scan(234, (r, point) => {
+    for (let j=0;j<370;j++) {
+      const a=tau*r(), b=r()*2-1;
+      const radial = sqrt(1-b*b)*(14+13*r());
+      point(radial*cos(a),radial*sin(a),b*31+63,+(r()>.78),.7+1.3*r());
+    }
+  });
+  function cityPlan(c,P,theme) {
+    const {ink,gray, paper} = theme;
+    const lot = (x,y,w,d,h) => {
+      const slab = (z,r=0) => [[x+r,y+r,z],[x+w-r,y+r,z],[x+w-r,y+d-r,z],[x+r,y+d-r,z]].map(q=>P(...q));
+      const floor=slab(0), roof=slab(h);
+      curve(c, floor,gray+'55',1.1);
+      for (let k=0;k<4;k++) {
+        const j=(k+1)%4;
+        curve(c,[floor[k],roof[k]],gray+'84',1.2);
+        curve(c,[floor[k],roof[k],roof[j],floor[j]],null,0,ink+'08');
+      }
+      curve(c,roof,gray+'c3',1.2,paper);
+      curve(c,slab(h,7),gray+'90',1,ink+'06');
+      for (let a=17;a<w-12;a+=15) {
+        curve(c,[P(x+a,y+8,h),P(x+a,y+d-8,h)],gray+'40',1.1);
+      }
+    };
+    const tree = (x,y) => {
+      curve(c,[P(x,y),P(x,y,55)],gray+'a6',1.9);
+      expose(c,P,crown,[gray+'62',ink+'a8'],x,y);
+    };
+    const asphalt = [P(-600,74),P(600,74),P(600,-74),P(83,-74),P(83,-540),P(-83,-540),P(-83,-74),P(-600,-74)];
+    curve(c,asphalt,null,0,gray+'09');
+    for (const d of [-1,1]) {
+      const local = (x,y,z=0) => P(x*d,y,z);
+      lot(d>0?198:-402,193,204,116,74);
+      lot(d>0?23:-188,169,165,190,98);
+      lot(d>0?181:-394,-426,213,246,32);
+      lot(d>0?404:-544,-384,140,224,55);
+      for (let k=0;k<4;k++) {
+        const x=d*(142+k*103);
+        tree(x,120);
+        tree(d*(151+85*k),-140);
+      }
+      for(const edge of [0,6,49]) {
+        const rad = 67-edge;
+        const outside = 150-rad;
+        const turn = series(30,u=>local(150-rad*cos(u*PI/2),-141+rad*sin(u*PI/2)));
+        const col = edge === 0 ? ink+'bb' : gray+'8b';
+        curve(c,[local(outside,-530),...turn,local(630,-141+rad)],col,1.3);
+        curve(c,[local(0,74+edge),local(630,74+edge)],col,1.3);
+      }
+      for (let x=205;x<601;x+=48) curve(c,[local(x,0),local(x+23,0)],gray+'9f',1.9);
+      for (let x=188;x<601;x+=26) {
+        curve(c,[local(x,82),local(x,123)],gray+'50',1.2);
+        curve(c,[local(x,-82),local(x,-123)],gray+'50',1.2);
+      }
+      for (let y=-58;y<68;y+=14) {
+        curve(c,[local(133,y),local(174,y),local(174,y+6),local(133,y+6)],null,0,gray+'4d');
+      }
+      for (let y=-178;y>=-520;y-=35) curve(c,[local(89,y),local(132,y)],gray+'75',1.1);
+    }
+    for (let x=-67;x<=70;x+=14)
+      curve(c,[P(x,-162),P(x+6,-162),P(x+6,-122),P(x,-122)],null,0,gray+'55');
+  }
+
+  films.dial = {
+    duration: 20,
+    choices: [['Left','左转'],['Right','右转']],
+    draw(c,s) {
+      const theme=palette(s), {ink,orange,blue,gray,paper}=theme;
+      const t=s.t%10, manual=s.choice>=0, right=manual?s.choice===1:s.t>=10;
+      const d=right?1:-1;
+      const take=manual?1:interval(t,1.6,3.2,8.3,9.75);
+      const run=ease(t,3,9.5);
+      const overhead=interval(t,.0,3.6,4.6,8.9);
+      const track=interval(t,4,7.35,7.4,9.8);
+      // Use arc length on a tangent line, a quarter-turn, then a tangent exit.
+      function position(dir,travel,j=0) {
+        const r=128+j*1.8, bend=r*PI/2;
+        const f=limit((travel-100)/bend);
+        const angle=f*PI/2;
+        const e=ease(travel,0,255);
+        let y=-228+Math.min(100,travel)+r*sin(angle);
+        y+=e*e*(j*2.8+sin(1.8*j+.011*travel)*abs(j)*.82);
+        const x=dir*(r*(1-cos(angle))+Math.max(0,travel-100-bend));
+        return [x,y,angle*dir];
+      }
+      const length=run*805;
+      const [px,py,a]=position(d,length);
+      const cam=lens(.22*(1-overhead)-d*track*.42,
+        .65+.79*overhead-.17*track,1.24-.28*overhead+.11*track,
+        480,247+75*track,1520-385*s.material);
+      const P=(x,y,z=0)=>cam(x-d*151*track,y+30*overhead,z);
+      cityPlan(c,P,theme);
+      for (const dir of [-1,1]) {
+        const active=dir===d, col=dir===1?blue:orange;
+        const dim=active?1:1-take*.84;
+        const route=(u,j=0)=>{
+          const [x,y]=position(dir,u*534,j);
+          return P(x,y,2);
+        };
+        fade(c,dim,()=>{
+          const strength=active?take:0;
+          const width=1-strength*.58;
+          const sides=q=>series(55,u=>route(u,q*width));
+          curve(c,sides(-8).concat(sides(8).reverse()),null,0,col+'13');
+          for(let i=-8;i<=8;i++) if(i) {
+            const points=sides(i);
+            curve(c,points,col+'88',1.25);
+            const head=(t*.5+abs(i)*.081)%1;
+            dot(c,route(head,i*width),1.8,col);
+          }
+          const center=sides(0);
+          curve(c,center,col,2.6+strength*1.7);
+          const end=center[55];
+          const [x,y]=position(dir,534);
+          curve(c,[P(x-dir*19,y+11,3),end,P(x-dir*19,y-11,3)],col,3.5);
+          fade(c,strength,()=>{
+            const p=(t*.5)%1;
+            dot(c,route(p),6.4,paper,col,2.8);
+          });
+        });
+      }
+      const next=-228-315*(1-ease(t,8.4,10));
+      if (t>8.4) vehicle(c,(x,y,z)=>P(x,y+next,z),theme);
+      if (length<795) vehicle(c,(x,y,z)=>P(px+x*cos(a)+y*sin(a),py+y*cos(a)-x*sin(a),z),theme);
+      c.save();
+      c.globalCompositeOperation='destination-out';
+      c.fillStyle=gradient(c,[0,0],[0,167],paper,paper+'f9',paper+'00');
+      c.fillRect(0,0,960,167); c.restore();
+      fade(c,1-ease(take,0,.44),()=>{
+        label(c,s.zh?'同一路口，两组候选路线':'One junction, two possible turns',480,54,38,ink,'center');
+      });
+      fade(c,ease(take,.5,1),()=>{
+        label(c,s.zh?'驾驶意图':'Driving intent',455,54,34,gray,'right');
+        label(c,'→',493,53,30,gray,'center');
+        const intent=right?(s.zh?'右转':'Turn right'):(s.zh?'左转':'Turn left');
+        label(c,intent,535,54,40,right?blue:orange,'left',630);
+      });
+    }
+  };
+
+  // A periodic synthetic LiDAR scene. Returns are attached to the road,
+  // buildings and moving cars, so the same points survive a change of view.
+  const mile = 3600;
+  const boulevard = scan(8461, (r, point) => {
+    for (const side of [-1,1]) {
+      const R=(x,y,z,i,w)=>point(x*side,y,z,i,w);
+      for (let y=0;y<mile;y+=6) {
+        R(128+r(),y,.5,3,2.5);
+        R(156,y,18+r(),2,2.2);
+        R(158,y,6+r(),1,1.4);
+        if (y%78<43) R(43+r(),y,.6,3,2.2);
+        if (y%18===0) R(147+r(),y,9,3,1.8);
+        for (let x=0;x<3;x++) R(r()*152,y+r()*3,.6*r(),0,.8+r());
+      }
+      for (let j=0;j<18;j++) {
+        const y=j*200, z=126+r()*470, x=215+52*r();
+        const depth=151+25*r(), width=146+r()*150;
+        for (let i=0;i<223;i++) {
+          const a = r();
+          const h = r()*z;
+          R(x+2*r(),y+depth*a,h,0,.8+1.6*r());
+          if (i<95) R(x+width*r(),y,h,1,.8+1.4*r());
+        }
+        for (let h=0;h<z;h+=32) {
+          for (let a=0;a<12;a++) {
+            R(x,y+depth*a/12,h,1,1.8);
+            if(a%2===0) R(x+width*a/12,y,h,0,1.2);
           }
         }
-        start+=count;
-      });
+        for (let h=0;h<z;h+=6) R(x,y,h,2,1.8);
+        // Streetlight, mast and cantilever.
+        for(let h=0;h<152;h+=3) R(172,y+30,h,3,1.7);
+        for(let x=122;x<172;x+=2) R(x,y+30,152,2,2);
+        for(let x=116;x<135;x+=1.5) R(x,y+30,149,3,2);
+        for (let i=0;i<86;i++) {
+          const az=tau*r(), h=r()*2-1, u=sqrt(1-h*h)*r()*39;
+          R(193+u*cos(az),y+134+u*sin(az),77+40*h,1,1.6);
+        }
+      }
     }
-    ctx.restore();
-  }
+  });
+  const carCloud = scan(4923,(r,point)=>{
+    for (let i=0;i<1360;i++) {
+      const y=104*r()-52, x=r()*42-21;
+      const height=22+16*ease(y,-46,-22)*(1-ease(y,8,36));
+      const p=r(), z=height*r();
+      const taper=z>21 ? 1-.2*(z-21)/18 : 1;
+      if (p<.32) point(x,y,height+.7*r(),1,1.5);
+      else if(p<.54) point(x,-52,4+r()*19,+(r()>.35),1.72);
+      else if(p<.62) point(x,52,5+r()*17,1,1.62);
+      else point(Math.sign(x)*21*taper,y,z,+(z<20||z>31),1.5);
+    }
+    for(let i=-20;i<=20;i+=1.5) {
+      point(i,-52,21,2,1.92); point(i,-52,7,2,1.7);
+    }
+  });
 
-  function mind(el){
-    const links=el.nextElementSibling.querySelector('.links');
-    // The caption stays put. Only the legend and the drawing change,
-    // so unattended cycles never announce a new paragraph.
-    function option(i){
-      const [name,en,zh]=policies[i];
-      return `<button type="button" data-policy="${i}" aria-pressed="${i===2}" aria-description="${text(en,zh)}">${name}</button>`;
-    }
-    links.insertAdjacentHTML('beforeend',`
-      <div class="wp-policies" role="group" aria-label="${text('Policy updates for the same reward, schematic','相同奖励下的策略更新示意')}">
-        <div role="group" aria-label="${text('Discrete','离散')}"><span aria-hidden="true">${text('Discrete','离散')}</span>${option(0)}${option(1)}</div>
-        <div role="group" aria-label="${text('Continuous','连续')}"><span aria-hidden="true">${text('Continuous','连续')}</span>${option(2)}</div>
-      </div>`);
-    const choices=links.querySelectorAll('[data-policy]');
-    let policy=2, previous=2, progress=1, cycle=1.7;
-    function choose(i,manual=true){
-      previous=policy;
-      policy=i;
-      progress=0;
-      choices.forEach((btn,j)=>{
-        btn.setAttribute('aria-pressed',String(j===i));
+  films.omni = {
+    duration: 20,
+    orbit: [.41,.18],
+    draw(c,s) {
+      const {t,zh,material} = s, {paper,ink,orange,blue,gray}=palette(s);
+      const high=interval(t,3.6,8.2,14.8,19.8);
+      const follow=interval(t,6.5,9.3,11.6,15.5);
+      const steer=sin(t*tau/20);
+      const az=.056*steer + high*(.47-.91*follow) + s.yaw;
+      const elevation=limit(.10+.95*high-.35*follow+s.pitch,.027,1.38);
+      const focal=690+90*material;
+      const offset=mix(415,240,high);
+      const zoom=mix(focal/420,.76,high)+.26*follow;
+      const cam=lens(az,elevation,zoom,480,259,focal/zoom);
+      const lane=time=>-86*interval(time,5,9,13,17);
+      const carLane=lane(t);
+      const advance=t*mile/20;
+      const P=(x,y,z=0)=>cam(x-carLane*.37,y-offset,z);
+      const road=(x,y,z=0)=>{
+        const D=(y-advance+mile+660)%mile-660;
+        return P(x,D,z);
+      };
+      const returns=[gray+'71',gray+'a7',ink+'b0',ink+'df'];
+      expose(c,road,boulevard,returns);
+      // The road markings reveal projection and ego motion at a glance.
+      for(const side of [-1,1]) {
+        for (const x of [128,156]) {
+          const points=series(90,u=>P(side*x,35+2100*u,x===128 ? 0:18));
+          curve(c,points,gradient(c,points[0],points[90],gray+'83',gray+'0a'),1.2);
+        }
+      }
+      function sedan(x,y,accent,scale=1,heading=0) {
+        const a=scale*cos(heading), b=scale*sin(heading);
+        const V=(u,v,h)=>P(x+a*u+b*v,y+a*v-b*u,h*scale);
+        const center=V(0,0,20);
+        if(center[2]<=0||center[0]<-200||center[0]>1160) return;
+        const col=accent||ink;
+        expose(c,V,carCloud,accent?[col+'8e',col+'d9',col]:[gray+'7a',ink+'b1',ink]);
+        if(!accent) return;
+        const frame=h=>[[-25,-56],[25,-56],[25,56],[-25,56]].map(a=>V(...a,h));
+        const top=frame(43), base=frame(0);
+        curve(c,top,col,1.45,col+'0d');
+        curve(c,base,col,1.45,col+'0d');
+        for(let i=0;i<4;i++) curve(c,[top[i],base[i]],col,1.35);
+      }
+      const lead=280+50*sin(t*tau/20);
+      sedan(82,1140-192*steer,null,1.1);
+      sedan(-87,790+260*steer,null);
+      sedan(0,940+327*steer,null,1.18);
+      sedan(86,530+162*steer,blue);
+      sedan(-86,124+33*steer,null,1.12);
+      const heading=Math.atan2(lane(t+.1)-lane(t-.1),.2*mile/20);
+      sedan(carLane,lead,orange,1,heading);
+      sedan(82,178+105*steer,null);
+      fade(c,interval(t,3.65,5.3,16,17.8),()=>{
+        // Three independently projected routes, with the ego plan changing lane.
+        const flow=(u,j)=> {
+          const y=lead+54+u*690;
+          const future=t+(y-lead)/(mile/20);
+          return P(lane(future)+j*sin(u*PI),y,1.8);
+        };
+        for(let j=-4;j<=4;j++) curve(c,series(55,u=>flow(u,j*3)),j ? orange+'77':orange, j ? 1.2 : 2.9);
+        for(let j=0;j<6;j++) dot(c,flow((j/6+t*.4)%1,0),4.5,orange);
+        sedan(0,4,ink);
       });
-      if(manual)update();
+      // Soft aperture for legible in-frame captions in both color schemes.
+      c.save();
+      c.globalCompositeOperation='destination-out';
+      c.fillStyle=gradient(c,[0,0],[0,141],paper,paper+'fa',paper+'00');
+      c.fillRect(0,0,960,141);
+      c.fillStyle=gradient(c,[0,445],[0,540],paper+'00',paper);
+      c.fillRect(0,445,960,95);
+      c.restore();
+      const caption=(k,project,action) => fade(c,k,()=>{
+        label(c,project,44,56,39,ink);
+        label(c,action,915,57,28,gray,'right');
+      });
+      caption(1-interval(t,4.8,5.4,18,19.25),'MindLabel',zh?'驾驶场景标注':'Scene annotation');
+      caption(interval(t,5.4,6,11.25,11.9),'MindVLA-U1',zh?'驾驶规划':'Driving plans');
+      caption(interval(t,11.9,12.5,17.4,18),'MindSim',zh?'闭环仿真':'Closed-loop simulation');
+      label(c,zh?'仿真点云':'Simulated LiDAR',44,496,22,gray);
     }
-    choices.forEach((btn,i)=>btn.onclick=()=>choose(i));
-    const instructions=text('MindRL ball. Drag the shared reward ball or click the surface to move it. Drag the grid to rotate. Arrow keys move the ball. Shift + arrows rotate. Home resets.',
-      'MindRL 奖励球。拖球或点击曲面移动，拖动网格旋转。用方向键移动球，按住 Shift 加方向键旋转，Home 复位。');
-    el.classList.add('wp-mind');
-    el.innerHTML=`
-      <div class="wp-field">
-        <canvas aria-hidden="true"></canvas>
-        <button type="button" class="wp-grip" aria-label="${instructions}"></button>
-      </div>
-      <div class="wp-actions" role="group" aria-label="${text('MindRL view','MindRL 视图')}">
-        ${['Ink','3D','ASCII'].map(name=>`<button type="button" data-view="${name}" aria-pressed="false">${name==='Ink'?text('Ink','线稿'):name}</button>`).join('')}
-        <button type="button" class="wp-reset" aria-label="${text('Reset view and ball','重置视图和奖励球')}">
-          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"><path d="M2 3v4h4M2.3 6.5a5.8 5.8 0 1 1 1 5"/></svg>
-        </button>
-      </div>`;
-    const field=el.querySelector('.wp-field'), grip=el.querySelector('.wp-grip');
-    const canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d');
-    const sample=document.createElement('canvas');
-    sample.width=width;sample.height=height;
-    const src=sample.getContext('2d',{willReadFrequently:true});
-    const modes=[...el.querySelectorAll('[data-view]')];
-    const row=el.closest('.work-row');
-    let needsPaint=true;
-    let state=initial(),mode='Ink',geo,drag,base,small,explicit=false,material=0,finish=0;
-    let hold=0,resuming=1,anchor={...state},goal=null,travel=0;
-    const speed={u:0,v:0};
-    const scene={time:0,ar:0,blocks:0,x:.94*state.u+.17*state.v,z:.84*state.v-.57*state.u};
-    function aim(u,v){
-      goal={u:clamp(u,-1,1),v:clamp(v,-1,1)};
-      update();
-    }
-    function advance(dt,snap){
-      if(!goal)return;
-      const w=drag?.ball?118:27,decay=Math.exp(-w*dt);
-      for(const axis of ['u','v']){
-        const offset=state[axis]-goal[axis];
-        const b=speed[axis]+w*offset;
-        const next=(offset+b*dt)*decay;
-        if(snap || next*offset<=0 || (Math.abs(next)<.00025 && Math.abs(speed[axis])<.01)){
-          state[axis]=goal[axis];speed[axis]=0;
-        }else{
-          state[axis]=clamp(goal[axis]+next,-1,1);
-          speed[axis]=(speed[axis]-w*b*dt)*decay;
-        }
-      }
-      if(state.u===goal.u && state.v===goal.v)goal=null;
-    }
-    function paint(dt=0,snap=false){
-      hold=Math.max(0,hold-dt);
-      const playing=dt>0&&!drag&&!handling(row);
-      const auto=playing&&!hold;
-      const target=explicit?Number(mode!=='Ink'):material;
-      if(!playing&&dt&&!needsPaint&&!goal&&progress===1&&Math.abs(finish-target)<.0001){
-        resuming=0;
-        return;
-      }
-      if(playing)scene.time+=dt;
-      if(auto){
-        // Stop at the same reward on both sides of each policy change.
-        // Hold the camera fixed and let the new path write itself in.
-        const period=6.4;
-        cycle+=dt;
-        if(cycle>=period){
-          cycle-=period;
-          choose((policy+1)%choices.length,false);
-        }
-        travel+=dt*ease((cycle-1.06)/.74)*ease((period-.32-cycle)/.74);
-        if(!resuming)anchor={...state};
-        resuming=Math.min(1,resuming+dt/1.35);
-        const u=.10+.56*Math.sin(.73*travel+.253);
-        state.u=mix(anchor.u,u,ease(resuming));
-        state.v=mix(anchor.v,u*.54+.09*Math.sin(travel*.53),ease(resuming));
-      }else if(dt)resuming=0;
-      advance(dt,snap);
-      if(!geo)geo=geometry(state,small,scene);
-      const {u,v}=state;
-      const k=snap?1:1-Math.exp(-dt*8);
-      scene.ar=mix(scene.ar,+(policy===0),k);
-      scene.blocks=mix(scene.blocks,+(policy===1),k);
-      scene.x=mix(scene.x,.94*u+.17*v,k);
-      scene.z=mix(scene.z,.84*v-.57*u,k);
-      finish=explicit?mix(finish,target,k):target;
-      const error=Math.abs(scene.x-(.94*u+.17*v))+Math.abs(scene.z-(.84*v-.57*u))
-        +Math.abs(scene.ar-+(policy===0))+Math.abs(scene.blocks-+(policy===1));
-      needsPaint=auto||error>.0001;
-      geo.refresh();
-      base=geo.surface(u,v);
-      const lift=.571+.024*Math.sin(travel*1.54)+.009*Math.cos(4*u);
-      const ball=geo.at(u,v,lift);
-      const r=ball.size*radius*(1+.14*finish)*(small?1.17:1);
-      ball.x=clamp(ball.x,r+1,width-r-1);
-      ball.y=clamp(ball.y,r+1,height-r-1);
-      const paper=mode==='ASCII'?src:ctx;
-      ctx.clearRect(0,0,width,height);
-      if(paper===src)src.clearRect(0,0,width,height);
-      drawMesh(paper,geo,finish,small,scene);
-      if(paper!==src)rewardField(ctx,geo,state,finish,scene.time);
-      progress=snap?1:Math.min(1,progress+dt/1.45);
-      if(paper===src)ascii(ctx,src,small);
-      const beat=(scene.time*.32+.18)%1;
-      if(progress<.32){
-        ctx.globalAlpha=1-ease(progress/.32);
-        trace(ctx,geo,state,previous,1,small,beat);
-        ctx.globalAlpha=1;
-      }
-      trace(ctx,geo,state,policy,progress,small,beat);
-      if(paper===src)src.clearRect(0,0,width,height);
-      drawBall(paper,ball,base,r,finish,scene.time);
-      if(paper===src)ascii(ctx,src,small);
-      grip.style.left=100*ball.x/width+'%';
-      grip.style.top=100*ball.y/height+'%';
-      if(!auto){
-        const grid=`${Math.round(50+u*50)}%, ${Math.round(50+v*50)}%`;
-        const position=text(`Grid position ${grid}. ${mode} view.`,`网格位置 ${grid}。${mode==='Ink'?'线稿':mode}视图。`);
-        if(position!==grip.getAttribute('aria-description'))grip.setAttribute('aria-description',position);
-      }
-    }
-    function update(){
-      needsPaint=true;
-      hold=10;resuming=0;cycle=2;
-      if(still(el)||!row.classList.contains('is-playing'))paint(0,true);
-    }
-    function resize(){
-      const w=field.clientWidth;
-      small=w<155;
-      const scale=Math.max(2,Math.min(3,Math.ceil(w*devicePixelRatio/width)));
-      canvas.width=width*scale;canvas.height=height*scale;
-      ctx.setTransform(scale,0,0,scale,0,0);
-      geo=null;
-      paint();
-    }
-    const medium=el.closest('#work.folio').querySelector('#medium');
-    function showMode(name){
-      mode=name;
-      modes.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.view===mode)));
-    }
-    function syncMedium(){
-      if(!explicit)showMode(medium?.getAttribute('aria-pressed')==='true'?'3D':'Ink');
-    }
-    if(medium)listen(window,'medium',syncMedium);
-    function changeMode(name){
-      explicit=true;
-      showMode(name);
-      update();
-    }
-    function reset(){
-      drag=null;goal=null;speed.u=speed.v=0;scene.time=travel=0;
-      state=initial();geo=null;changeMode('Ink');
-    }
-    function orbit(yaw,tilt){
-      state.yaw=yaw; state.tilt=clamp(tilt,.23,.91);
-      geo=null; update();
-    }
-    function move(x,y){
-      const {u,v}=pick(geo.faces,x,y);
-      aim(u,v);
-    }
-    for(const btn of modes)btn.addEventListener('click',()=>changeMode(btn.dataset.view));
-    el.querySelector('.wp-reset').addEventListener('click',reset);
-    grip.addEventListener('keydown',e=>{
-      const dx=(e.key==='ArrowRight')-(e.key==='ArrowLeft');
-      const dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
-      if(dx||dy){
-        if(e.shiftKey)orbit(state.yaw+dx*.13,state.tilt+dy*.055);
-        else{
-          const c=Math.cos(state.yaw),s=Math.sin(state.yaw);
-          const {u,v}=goal||state;
-          aim(u+.078*(c*dx-s*dy),v+.13*(s*dx+c*dy));
-        }
-      }else if(e.key==='Home')reset();
-      else return;
-      e.preventDefault();
-    });
-    grip.addEventListener('click',e=>{
-      if(e.detail===0){
-        const {u,v}=goal||state;
-        aim(-u,-v);choose(policy);
-      }
-    });
-    const relative=e=>{
-      const b=field.getBoundingClientRect();
-      return {x:width*(e.clientX-b.left)/b.width,y:height*(e.clientY-b.top)/b.height};
-    };
-    field.addEventListener('pointerdown',e=>{
-      if(!e.isPrimary||e.button!==0||drag) return;
-      hold=10;resuming=0;
-      if(!geo)resize();
-      drag={...relative(e),id:e.pointerId,ball:e.target===grip,base,...state};
-      if(drag.ball){goal=null;speed.u=speed.v=0}
-      field.setPointerCapture(e.pointerId);
-    });
-    field.addEventListener('pointermove',e=>{
-      if(!drag) return;
-      if(drag.id!==e.pointerId) return;
-      const p=relative(e),dx=p.x-drag.x,dy=p.y-drag.y;
-      if(!drag.moved&&Math.hypot(dx,dy)<4)return;
-      drag.moved=true;
-      if(drag.ball) move(drag.base.x+dx,drag.base.y+dy);
-      else orbit(drag.yaw+dx*.012,drag.tilt+dy*.0045);
-    });
-    field.addEventListener('pointerup',e=>{
-      if(drag?.id!==e.pointerId)return;
-      if(!drag.moved&&!drag.ball)move(drag.x,drag.y);
-      if(drag.moved&&drag.ball){
-        const p=relative(e);
-        move(drag.base.x+p.x-drag.x,drag.base.y+p.y-drag.y);
-      }
-      drag=null;
-    });
-    const cancel=e=>{if(drag?.id===e.pointerId)drag=null};
-    field.addEventListener('lostpointercapture',cancel);
-    field.addEventListener('pointercancel',cancel);
-    listen(el,'plateframe',({detail:e})=>{material=e.material;paint(e.dt)});
-    listen(el,'platefinish',({detail:e})=>{material=e.material;paint()});
-    resize();
-    syncMedium();
-    const observer=new ResizeObserver(resize);
-    observer.observe(field);
-    cleanups.push(()=>observer.disconnect());
-  }
-
-  window.workPlay={
-    mount(el,id){
-      if(!el.closest('#work.folio'))return;
-      if(id==='mind')mind(el);
-      else if(id==='swe')swe(el);
-    },
-    clear(){for(const dispose of cleanups.splice(0))dispose()}
   };
 })();

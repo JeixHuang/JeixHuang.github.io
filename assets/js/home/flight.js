@@ -8,7 +8,7 @@ function resize(){
   const scale=bound(canvas.clientWidth/W*Math.max(1.8,devicePixelRatio),.96,2.5);
   for(const layer of [trace,canvas]){
     // The wing tips extend above the 608-unit stage at the top of the loop.
-    const top=layer===canvas?48:0,total=H+top;
+    const top=layer===canvas?74:0,total=H+top;
     layer.width=Math.round(scale*W);layer.height=Math.round(scale*total);
     const factor=layer.height/total;
     layer.getContext('2d').setTransform(layer.width/W,0,0,factor,0,top*factor)

@@ -1,429 +1,463 @@
-/* Original vector plates. All dimensions in the same 320 × 148 projection. */
+/* Visual abstracts. Each shot is a function of film time, including when scrubbed. */
 (() => {
   'use strict';
-  const ink='#193f8b', blue='#2356da', pale='#b0c5ec', paper='#fbfaf7', ice='#edf3ff', vermilion='#ef5321';
-  const round = n => +n.toFixed(1);
-  const times = (n, fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
-  const path = (d, stroke=ink, w=.92, fill='none', extra='') =>
-    `<path d="${d}" stroke="${stroke}" stroke-width="${w}" fill="${fill}" ${extra}/>`;
-  const oval = (x,y,a,b,fill='none',stroke=ink,w=.85) =>
-    `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
-  const dot = (x,y,r,fill=blue,stroke='none',w=1) => oval(x,y,r,r,fill,stroke,w);
-  const poly = (pts,fill=paper,stroke=ink,w=.9) => path('M'+pts.join('L')+'Z',stroke,w,fill);
-  const group = (transform,gfx) => `<g transform="${transform}">${gfx}</g>`;
-  const move = (x,y,gfx) => group(`translate(${x} ${y})`,gfx);
-  const animate = (key,gfx,duration=4,delay=0,origin='0 0') =>
-    gfx && `<g class="wp-motion wp-${key}" style="--wp-key:folio-${key};--wp-time:${duration}s;--wp-delay:${delay}s;transform-origin:${origin}">${gfx}</g>`;
-  const dashed = (d,c='#7399db',w=.8) => path(d,c,w,'none','stroke-dasharray="2 4"');
-  const shade = (x,y,w,h) => oval(x,y,w,h,'#20469113','none');
-  const solid=gfx=>'<g class="plate-solid">'+gfx+'</g>';
-  const etch=gfx=>'<g class="plate-line">'+gfx+'</g>';
-  const grid = (pt,n,m) => times(n+1,i=>path('M'+pt(i,0)+'L'+pt(i,m),pale,.55))
-    +times(m+1,j=>path('M'+pt(0,j)+'L'+pt(n,j),pale,.55));
-  function swe(){
-    const p=(i,j,h=0)=>[round(20+i*14+j*8),round(94-i*2.3+j*6-h)];
-    let image=grid((i,j)=>p(i,j-1),16,10)
-      +dashed('M16 6Q69 3 96 36T241 28')
-      +path('M12 8v86'+times(9,i=>`M${i%2?10:8} ${8+i*10.75}H15`),blue,.72);
-    for(let i=15;i>=0;i--){
-      const h=23+63*Math.exp(-i*.36)+Math.sin(i*.74)*3;
-      const a=p(i,0),b=p(i,3),c=p(i+.52,3),A=p(i,0,h),B=p(i,3,h),C=p(i+.52,3,h),D=p(i+.52,0,h);
-      image+=poly([a,p(i+1.4,0),p(i+1.6,3),b],'#2449901e','none')
-        +animate('fall',
-          poly([a,b,B,A],i?'#fbfcff':'#326bfe')+
-          poly([b,c,C,B],i?'#d4e3ff':'#133dae')+
-          poly([A,B,C,D],i?'#e7efff':'#84adff')+
-          (!i?times(6,j=>path('M'+p(i+.07*j+.05,3,h)+'L'+p(i+.07*j+.05,3),'#97c7ff',.34)):
-            path('M'+p(i,2.53,h-4)+'L'+p(i,2.53,3),pale,.63)),
-          4.3,i*.059,a.map(n=>n+'px').join(' '));
-    }
-    const key = `<g stroke="#193e99" stroke-width="1">
-      <rect x="-8" y="20" width="111" height="44" rx="7" fill="#2c449523" stroke="none"/>
-      <rect x="-10" y="16" width="110" height="45" rx="7" fill="#c1d3f6"/>
-      <rect x="-8" y="13" width="109" height="45" rx="7" fill="#f4f8ff"/>
-      <rect x="-6" y="11" width="105" height="43" rx="6" fill="#8caaf2"/>
-      <rect x="-4" y="8" width="104" height="43" rx="6" fill="#183ca8"/>
-      <path d="M-4 12L6 1v34L-4 47Z" fill="#4a7bef"/>
-      <path d="M-2 48l9-15h98l-6 14q-2 5-8 5H3Q0 52-2 48Z" fill="#153aa9"/>
-      <rect x="5" width="101" height="38" rx="6" fill="#2459ee"/>
-      <path d="M9 3H101M8 5v28" stroke="#97baff" stroke-width=".86"/>
-      <path d="M24 28V19H18L30 9L41 19H35V28Z" fill="none" stroke="white" stroke-width="1.5"/>
-      <text x="47" y="25" font-family="DM Sans, Arial, sans-serif" font-size="17" stroke="none" fill="white">Shift</text>
-      </g>`;
-    return image+animate('press',group('translate(119 92) matrix(1 -.164 .85 .73 0 0)',key),4.3);
+  const films = window.paperFilms ||= {};
+  const { PI, sin, cos, exp, sqrt, log } = Math, TAU = 2 * PI;
+  const clamp = (v, a=0, b=1) => Math.max(a,Math.min(v,b));
+  const mix = (a,b,q) => a+(b-a)*q;
+  function ease(t,a,b) {
+    const p=clamp((t-a)/(b-a));
+    return p*p*(3-2*p);
   }
-
-  function mind(id){
-    const pos=(i,j)=>{
-      const u=i/30,v=j/18;
-      const rise=Math.exp(-((u-.74)**2*32+(v-.43)**2*11));
-      const z=13*Math.sin(8*u-2*v)*Math.cos(4*v-3*u)-33*rise;
-      return [round(12+i*7.83+j*3.4),round(82+j*3.04-i*1.06+z)];
-    };
-    let mesh='';
-    for(let j=0;j<18;j++){
-      const rows=Array.from({length:31},(_,i)=>pos(i,j));
-      const next=Array.from({length:31},(_,i)=>pos(i,j+1));
-      mesh+=poly([...rows,...next.slice().reverse()], j>11?'#f1f5ff':'#fbfcff',ink,.68);
-      mesh+=path(times(31,i=>'M'+rows[i]+'L'+next[i]),ink,.68);
-    }
-    const ball=dot(0,0,20,`url(#${id}-r)`)+group('rotate(-11)',times(5,i=>
-      oval(0,0,2.7+i*3.5,20,'none','#ffdcb6a0',.6)+oval(0,0,20,2.7+i*3.5,'none','#ffdcb6a0',.6)))
-      +group('rotate(-25)',oval(-3,-12,3.5,2.3,'#fff8df','none'));
-    return `<defs><radialGradient id="${id}-r" cx=".31" cy=".23" r=".78">
-      <stop stop-color="#ffce8c"/><stop offset=".28" stop-color="#ff6224"/>
-      <stop offset=".75" stop-color="#e33408"/><stop offset="1" stop-color="#a42303"/>
-    </radialGradient><radialGradient id="${id}-s"><stop stop-color="#f64b1f" stop-opacity=".65"/>
-      <stop offset="1" stop-color="#ff7943" stop-opacity="0"/></radialGradient></defs>`
-      +dashed('M32 26H289')+path('M32 22v8M289 22v8',blue,.8)
-      +mesh+animate('shadow',oval(211,61,52,24,`url(#${id}-s)`,'none'),6)
-      +animate('reward',dashed('M211 41V62',vermilion)+move(211,26,ball),6);
-  }
-
-  const birds = (x,y) => move(x,y,times(3,i=>group(['','translate(20 -7) scale(.71)','translate(33 4) scale(.55)'][i],
-    path('M0 0Q5 -2 9 4Q11 -3 18 -3',ink,1.65))));
-  // Each ridge is a stack of engraved contour lines. The first contour
-  // occludes the ranges further back, just like the leaves of the book.
-  function ridge(d,base,count,dy,color,fill){
-    return path(d+base,color,1.1,fill)+times(count,i=>move(0,(i+1)*dy,
-      path(d,color,i%4===2?.89:.55,'none','opacity="'+round(.9-.58*i/count)+'"')));
-  }
-  function blog(id){
-    const bank='M35 74C77 58 119 68 154 88C188 66 232 51 257 58L289 96C247 94 198 114 168 128C117 109 79 105 41 115Z';
-    const leaf='M153 79C177 57 219 39 246 42Q262 64 281 84C237 79 188 104 168 119C120 94 82 92 45 102L37 55Q104 40 153 79Z';
-    const spread=move(0,4,path(bank,ink,1.35,'#2857bf'))
-      +times(6,i=>move(0,2-i*1.72,path(bank,'#3656a0',.68,i%2?paper:ice)))
-      +path(leaf,ink,1.26,paper)
-      +'<g class="plate-solid">'+path(leaf,'none',0,'url(#'+id+'-crease)')+'</g>'
-      +path('M153 79Q158 99 168 119M157 84Q199 49 246 47',blue,.85)
-      +'<g class="folio-copy">'+times(8,i=>move(i*2.55,i*2.94,path(
-        `M${169+(i%3)*4} 84q34 -24 ${70-i*.95} -27`,blue,.77)))+'</g>'
-      +path('M178 113Q183 125 193 135L195 127L205 128Q195 117 192 107Z',vermilion,.7,vermilion);
-    const mountains=ridge('M48 57C76 57 79 29 98 38S119 30 137 29C156 28 157 44 170 44S190 31 204 38S217 49 244 51',
-      'V72H48Z',5,2.7,'#86a9de','#f1f6ff')
-      +ridge('M46 62C76 60 81 45 98 43C119 41 121 22 140 19C150 21 152 36 171 43S201 50 211 65',
-        'V81H46Z',8,2.45,'#2c64bd',paper)
-      +times(8,i=>path(`M140 19C${133+i*2} 24 ${140+i} 39 ${112+i*9} 59`,'#739cde',.54))
-      +ridge('M67 71C88 68 98 46 115 48C133 50 141 68 157 62S182 46 196 49S220 59 242 58',
-        'V78H67Z',5,2.65,blue,'#e5efff');
-    return `<defs><linearGradient id="${id}-crease" x2=".96" y2="-.26">
-      <stop stop-color="#d6e8ff"/><stop offset=".41" stop-color="#fcfdff"/>
-      <stop offset=".475" stop-color="#9dbbea"/><stop offset=".59" stop-color="#e6efff"/>
-      <stop offset=".86" stop-color="#fffefa"/><stop offset="1" stop-color="#bfd9ff"/>
-    </linearGradient></defs>`
-      +shade(165,115,116,14)+dot(189,34,14,vermilion)
-      +'<g class="folio-birds">'+birds(217,27)+birds(64,28)+'</g><g class="folio-hills">'+mountains+'</g>'+spread
-      +path('M166 115C136 84 96 78 58 82Q62 65 57 46C92 43 134 53 153 80Z',ink,1,ice)
-      +times(9,i=>path(`M60 ${50+i*3.36}Q${109-i*.5} ${49+i*3.2} ${149+i*1.32} ${78+i*3.66}`,blue,.61))
-      +path('M192 97Q216 83 243 78L261 78Q270 78 270 68V46H304',vermilion,1.28,'none','class="margin-trace" pathLength="1"')
-      +dot(246,77,2.65,vermilion,paper,.8)
-      +'<g class="folio-pen">'+path('M0 0L-3.6 -13L-2 -41Q0 -48 2 -41L3.6 -13Z',ink,1.1,blue)
-      +path('M0 0L-3.6 -13H3.6Z',ink,1,vermilion)+path('M-1 -17V-38M-3 -16H3',paper,1.2)+'</g>';
-  }
-
-  const cube=(x,y,r,c=blue)=>move(x,y,
-    poly([[0,0],[-r,-r*.4],[-r,-r*1.4],[0,-r]],c)
-    +poly([[0,0],[r,-r*.4],[r,-r*1.4],[0,-r]],ice)
-    +poly([[0,-r],[-r,-r*1.4],[0,-r*1.8],[r,-r*1.4]],paper)
-    +solid(path(`M${-r} ${-r*1.4}L0 ${-r}L${r} ${-r*1.4}M0 ${-r}V0`,'#9cffff',1.16)
-      +path(`M${-r} ${-r*.55}L0 ${-r*.15}L${r} ${-r*.55}`,'#56d4fa',.91)));
-  // The relief, shore, roads and vehicle share one oblique projection.
-  function dial(id){
-    const roads=['M723 1140L725 759C725 602 675 547 557 435S280 210 363 -65',
-      'M723 1140L725 759C725 606 760 585 851 488S1200 250 1520 236'];
-    const map='matrix(.152 -.029 .056 .075 19.5 52)';
-    const shore='M201 -51C219 52 110 69 130 162S245 267 215 373C190 474 335 458 335 623S204 760 241 878S326 1010 276 1173';
-    const sea=shore+'H-35V-51Z';
-    const relief=(x,y,rx,ry,angle)=>group(`translate(${x} ${y}) rotate(${angle}) scale(${rx} ${ry})`,
-      times(rx<.6?9:13,n=>{
-        const k=1-n*(rx<.6?.103:.071);
-        const line='M0 -268C212 -285 220 -190 371 -85C475 9 286 157 143 194C24 226 -34 167 -177 193C-409 239 -419 41 -289 -92S-154 -262 0 -268Z';
-        const shape=`translate(${n*3} ${-n*4}) scale(${k})`;
-        return group(shape,'<g class="plate-solid">'+path(line,'none',0,n===0?'#b4d1ff80':n%3?'#dae9ff28':'url(#'+id+'-slope)')+'</g>'
-          +path(line,n%4?'#86aae0':'#4476ca',round((n%4?5.25:7)/k)));
-      }));
-    const surf='<g class="dial-surf">'+times(7,i=>move(-19-i*44,0,path(shore,i%2?'#709eca':'#3978d6',5,
-      'none','stroke-dasharray="98 35 133 50"')))+'</g>';
-    const box='<rect width="1448" height="1086" rx="66"/>';
-    const pine=(x,y,r)=>move(x,y,group('scale('+r+')',shade(1,0,9,2.4)+'<g class="plate-solid">'+path('M-4 1Q14 0 18 -4Q4 -7 -4 1Z','none',0,'#4173be40')+'</g>'+path('M0 0V-8',ink,1.65)+
-      times(3,i=>move(0,-i*5.6,poly([[-8+i*1.3,-5],[0,-18+i],[8-i*1.3,-5]],i===2?paper:ice)
-        +path('M0 -17l'+(7-i)+' 12H0Z',blue,.48,'#a3c1fc')))));
-    const pins=[[79,51],[230,37]].map(([x,y],i)=>move(x,y,
-      '<g class="dial-pin" data-stop="'+i+'">'+oval(0,0,8,3,paper,'currentColor',1.4)
-      +path('M0 -19V-1','currentColor',2.4)+dot(0,-21,8,'currentColor',paper,1.2)
-      +solid(oval(0,0,12,4.5,'none','currentColor',.86)
-        +dot(0,-21,6,'url(#'+id+'-pin)'))+dot(-2,-24,2,'#fffd')+'</g>')).join('');
-    return `<defs>
-      <radialGradient id="${id}-pin" cx=".32" cy=".23" r=".79"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".47" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#031f54" stop-opacity=".48"/></radialGradient>
-      <clipPath id="${id}-coast">${box}</clipPath>
-      <linearGradient id="${id}-edge" x2=".91" y2=".45"><stop stop-color="#204280"/><stop offset=".29" stop-color="#8fedff"/><stop offset=".43" stop-color="#2256a1"/><stop offset="1" stop-color="#102e5d"/></linearGradient>
-      <linearGradient id="${id}-slope" x2=".87" y2=".44"><stop stop-color="#f8fbff" stop-opacity=".46"/><stop offset="1" stop-color="#4f83da" stop-opacity=".19"/></linearGradient>
-      <linearGradient id="${id}-water" x2=".81" y2=".37"><stop stop-color="#3074c6"/><stop offset="1" stop-color="#96f4ff"/></linearGradient>
-      <linearGradient id="${id}-car" x2="0" y2="1"><stop stop-color="#7fadff"/><stop offset=".28" stop-color="#fff"/><stop offset=".76" stop-color="#f5f3f2"/><stop offset="1" stop-color="#69829d"/></linearGradient>
-      </defs>`
-      +move(0,9,group(map,'<g fill="#2048881c">'+box+'</g>'))
-      +move(0,5,group(map,'<g fill="#d9e5ff" stroke="'+ink+'" stroke-width="9">'+box+'</g><g class="plate-solid" fill="url(#'+id+'-edge)">'+box+'</g>'))
-      +group(map,'<g fill="'+paper+'" stroke="'+ink+'" stroke-width="10">'+box+'</g><g clip-path="url(#'+id+'-coast)">'
-        +relief(1178,810,1.31,1.4,-23)+relief(842,17,1.08,1.27,7)+relief(474,752,.48,1.58,-8)
-        +path(sea,blue,8,ice)+'<g class="plate-solid">'+path(sea,blue,8,'url(#'+id+'-water)')+'</g>'
-        +times(7,i=>move(-5-i*44,0,path(shore,i%2?'#82abde':'#a3c6f4',4.2)))+surf
-        +[ [126,ink],[112,paper],[87,'#9bb9ec'],[76,'#f4f8ff'] ].map(([w,c])=>path(roads.join(''),c,w)).join('')
-        +roads.map((d,i)=>path(d,blue,11,'none',`class="dial-track" data-track="${i}" stroke-dasharray="16 25"`)).join('')
-        +'<path class="dial-glow" fill="none" stroke="#fe712c3b" stroke-width="38"/><path class="dial-trail" fill="none" stroke="#f14c16" stroke-width="16"/>'
-        +`<g class="dial-car" transform="translate(724 860) rotate(-90) scale(2.35)">
-          <rect x="-31" y="-9" width="63" height="30" rx="8" fill="#090806" opacity=".46"/>
-          <path d="M-25 -14Q-34 -13 -34 -8L-34 8Q-34 13 -26 14L24 14Q33 14 34 7V-7Q33 -14 24 -14Z" fill="url(#${id}-car)" stroke="#112746" stroke-width="3.4"/>
-          <rect x="11" y="-18" width="4" height="36" rx="2" fill="#152437"/>
-          <path d="M-24 -9L-16 -11H14Q23 0 14 11H-16L-24 9Z" fill="#152437"/>
-          <rect x="-14" y="-9" width="21" height="18" rx="3" fill="#619fff"/>
-          <path d="M-33 -11v6m0 9v7" stroke="#ff4510" stroke-width="4"/>
-          <path d="M32 8v-16" stroke="white" stroke-width="3"/>
-        </g></g>`)
-      +'<g>'+pine(116,47,.86)+pine(133,49,1.26)+pine(158,42,.88)
-        +pine(232,84,.99)+pine(256,78,1.17)+pine(272,82,.83)+pine(123,102,.83)+'</g>'+pins;
-  }
-  function omni(){
-    const sensor=times(3,i=>group(`rotate(${i*60} 158 69)`,
-      oval(158,69,55,21,'none',blue,.94)+oval(158,69,57,18,'none','#679fda',.5)
-      +solid(dot(103,69,2.75,'#72e9fc',ink,.64))));
-    const plane='M40 81L155 29L273 61L160 119Z';
-    return grid((i,j)=>[23+i*12+j*11,93-i*3.6+j*5.6],14,9)
-      +dashed('M158 4V127M30 46L285 105M271 28L48 125')
-      +solid(move(0,6,path(plane,ink,1.07,blue))+move(0,3,path(plane,'#aafaff',1.6,ice)))
-      +path(plane,blue,.68,'#d8e5ff66')
-      +path('M53 84Q126 56 158 69T243 72M158 69Q191 78 196 118',blue,.84)
-      +solid(shade(158,84,24,6)+shade(52,85,13,3)+shade(243,72,16,4))
-      +'<g class="omni-rings">'+sensor+'</g>'
-      +cube(158,87,22)+cube(53,85,13)+cube(243,72,16)+cube(196,118,10)
-      +'<ellipse class="omni-floor" cx="87" cy="88" rx="11" ry="3.5" fill="#ff61202f" stroke="#ef5321"/>'+dot(87,45,9,vermilion)+dashed('M87 55V88',vermilion);
-  }
-  // Both finishes share the same pivots, silhouettes and gripping surfaces.
-  // In the ink drawing only the fine etching describes the curvature.
-  function robot(id){
-    const metal=name=>'url(#'+id+'-'+name+')';
-    const defs=[
-      ['arm',paper,['#285398','#699fdf','#d3faff','#fdfefe','#cde6fc','#7298c6','#143772','#183466','#5dbdec']],
-      ['hub',ice,['#78e8ff','#e5faff','#8aafe0','#f9ffff','#88b6e2','#315898','#0a234a','#98cbfd']],
-      ['drive','#2751ba',['#245ba5','#65cbfa','#225cae','#102c70','#0b1f4d','#173e7c','#2d91cc']],
-      ['rail',ice,['#31568b','#82d6ff','#f6ffff','#89b7e4','#122f67','#265b92']],
-      ['blue','#255cde',['#6de2ff','#2f83df','#1849b7','#123075']],
-      ['orange','#f05d26',['#ffce84','#ff9538','#ed5a17','#b63412']]
-    ].map(([name,base,colors])=>wash(id+'-'+name,base,colors,
-      name==='arm'?'x2="0" y2="1"':name==='rail'?'x2="1" y2="0"':'x2=".5" y2=".86"')).join('');
-    const bearing=r=>{
-      const screws=times(6,i=>group('rotate('+i*60+')',dot(0,-r*.84,r*.046,ink,paper,.28)));
-      const ring=times(4,i=>group('rotate('+i*90+')',
-        path('M0 '+(-r*.51)+'a'+[r*.51,r*.51]+' 0 0 1 '+[r*.48,r*.34],blue,.67)));
-      return dot(1,1.5,r+.6,metal('drive'),ink,.8)+dot(0,0,r,metal('hub'),ink,1.07)
-        +dot(0,0,.70*r,metal('drive'),ink,.71)+dot(0,0,.59*r,metal('arm'),paper,.56)
-        +screws+etch(ring)
-        +solid(path('M0 '+(-r*.65)+'a'+[r*.65,r*.65]+' 0 1 1 '+[-r*.64,r*.55],'#78f4ff',1.13))
-        +dot(0,0,.32*r,metal('drive'),ink,.55)+dot(-.5,-.65,r*.15,ice)
-        +solid(dot(-.4,-.45,r*.14,'#66efff'));
-    };
-    // The upper casting and forearm taper in opposite directions in
-    // projection. Mirror only the section to keep the strip light on top.
-    function fairing(length,r,upper){
-      const L=length,w=r*.7;
-      const d=`M0 ${-r} C${L*.32} ${-r*1.15} ${L*.49} ${-w*.68} ${L} ${-w}
-        V${w} C${L*.61} ${w*.75} ${L*.39} ${r*1.1} 0 ${r}Z`;
-      const line=`M16 ${r*.73}C${L*.44} ${r*.72} ${L*.48} ${w*.5} ${L-8} ${w*.7}`;
-      const cable=upper?'M11 -9C39 -34 58 -10 74 -4':'M6 -2C52 -35 86 -6 127 -4';
-      const band=upper?24:32;
-      const seam=`M${band} ${-r*.89}q5 ${r*.9} 0 ${1.78*r}`;
-      const window=upper?'M38 -4H60L58 2H38Q35 -1 38 -4Z':
-        'M49 -4Q76 -3 101 -5L96 1Q70 1 49 3Q44 0 49 -4Z';
-      const hatch=times(upper?5:10,i=>path(`M${(upper?40:51)+4.4*i} -2.2l-1.3 3.2`,blue,.78));
-      return group(upper?'scale(1 1)':'scale(1 -1)',
-        path(cable,ink,2.15)+move(0,-.3,path(cable,'#a8d2fc',.74))
-        +move(0,-3,path(cable,blue,.68))
-        +move(0,2,path(d,ink,.88,metal('drive')))+path(d,ink,1.09,metal('arm'))
-        +path(line,blue,.67)+etch(move(0,-1.7,path(line,blue,.49)))
-        +path(seam,ink,.7)+move(4,0,path(seam,blue,2.55))+move(7,0,path(seam,ink,.74))
-        +path(window,ink,.62,ice)+etch(hatch)
-        +solid(path(window,ink,.55,metal('drive'))+path(upper?'M39 -1.7h16':'M51 0L96 -2','#7efbff',1.27))
-        +path(`M${L-19} ${-w}q2 ${w} 0 ${w*2}`,ink,.72)
-        +path(`M15 ${-r*.64}Q${L*.55} ${-w*.42} ${L-12} ${-w*.64}`,'#f8ffff',1.22)
-      );
-    }
-    const deck=shade(249,118,44,7)
-      +path('M206 111v6a41 7 0 0 0 82 0v-6Z',ink,.91,metal('rail'))
-      +oval(247,111,41,7,metal('hub'),ink,1.05)
-      +oval(247,110,34,5.4,metal('arm'),blue,.72)
-      +path('M215 109Q218 100 226 92H268Q276 100 279 109Q246 118 215 109Z',ink,.99,metal('rail'))
-      +times(4,i=>path('M'+(220+3*i)+' 107l2 -6',ink,.76));
-    const pad=(x,i)=>move(x,116,'<g class="arm-pad" data-pad="'+i+'">'
-      +oval(0,3,24,6,metal('rail'),ink,.7)+oval(0,0,24,6,paper)
-      +oval(0,0,20,4.5,ice,'currentColor',1.55)
-      +path('M-25 0h7M18 0h7M0 3v3','currentColor',1.25)+'</g>');
-    const block=(x,i)=>{
-      const side=i?'#b93e19':'#183d9a',top=i?'#ffc074':'#98c9ff';
-      return '<g class="arm-block" transform="translate('+x+' 116)">'
-        +poly([[0,0],[-13,-4],[-13,-20],[0,-16]],metal(i?'orange':'blue'),side)
-        +poly([[0,0],[13,-4],[13,-20],[0,-16]],side,side)
-        +poly([[0,-16],[-13,-20],[0,-24],[13,-20]],top,side,.86)
-        +path('M-12.6 -19.7L0 -15.9L12.6 -19.7M0 -15.8V-.9','#fff7df',.92)
-        +etch(times(5,i=>path('M'+(2+i*2.2)+' '+(-15-i*.7)+'v12.9',top,.44)))
-        +solid(path('M-11 -6V-17L-2 -14M2 -14L11 -17V-6',top,.88))+'</g>';
-    };
-    const jaw='<g class="arm-jaw">'
-      +path('M3 3H11Q19 5 19 14V23H14V14L6 9H3Z',ink,1.15,metal('rail'))
-      +path('M8 7Q17 8 17 15',blue,.79)+dot(15,11,1.48,metal('drive'),ink,.7)
-      +path('M13 18H16V25H13Z',ink,.81,metal('drive'))
-      +solid(path('M12.8 18V24','#73f4ff',1.12))+'</g>';
-    // A sparse fan follows the reach of the wrist. The transfer path
-    // below it is sampled from the same lift and traverse as the blocks.
-    const reach=times(6,i=>path(`M${19+1.6*i} 101Q${49+i*8} ${-16+i*6} 196 ${25+1.7*i}`,
-      metal('reach'),i===2?1:.6,'none',i===2?'stroke-dasharray="2 4"':''));
-    const fade=`<linearGradient id="${id}-reach"><stop stop-color="#3771d5" stop-opacity="0"/>
-      <stop offset=".42" stop-color="#8db8eb"/><stop offset="1" stop-color="#3771d5" stop-opacity="0"/></linearGradient>`;
-    return '<defs>'+defs+fade+'</defs>'
-      +reach+path('M21 119H301M43 126H280',pale,.89)
-      +path('M11 115H311',pale,.52)
-      +solid(path('M19 123Q21 129 51 129H273Q290 129 296 123Z','none',0,'#1c4f9425')
-        +path('M13 117H298L286 125H32Z',ink,.86,metal('arm'))
-        +path('M35 123H286','#62eaff',1.4))
-      +[56,112,168].map(pad).join('')
-      +'<path class="arm-plan" stroke-width="1.43" stroke-dasharray="2 3.5" fill="none"/>'
-      +'<g class="arm-target" opacity="0" fill="none">'+oval(0,0,18,4,'none','currentColor',.75)
-      +path('M-23 0h7M16 0h7M0 -6v3M0 3v3','currentColor',1.3)+'</g>'
-      +times(2,()=>'<ellipse class="arm-shadow" cy="116" fill="#1b33683a"/>')
-      +block(56,0)+block(168,1)+deck
-      +'<g class="arm-upper">'+fairing(78,16,true)+'</g>'
-      +'<g class="arm-lower">'+fairing(130,12,false)+'</g>'
-      +'<g class="arm-elbow">'+bearing(14.6)+'</g>'+move(247,98,bearing(18))
-      +'<g class="arm-wrist">'+jaw+group('scale(-1 1)',jaw)+bearing(9.7)
-      +dot(0,10,1.6,vermilion,paper,.5)+'</g>';
-  }
-  const scene=(opacity=1)=>`<g class="pane-scene" opacity="${opacity}">`+dot(51,21,8,vermilion)
-    +ridge('M0 42C13 42 20 20 31 31S47 40 52 36S63 25 76 31','V61H0Z',6,2.7,'#88a6d9',ice)
-    +ridge('M0 52C12 50 15 32 27 37S39 55 52 49S61 38 76 42','V68H0Z',6,2.26,blue,paper)
-    +path('M0 55C23 50 36 69 76 53V76H0Z',ink,.8,ice)
-    +times(7,i=>path(`M1 ${58+i*2.37}Q${30+3*i} ${70+i*.8} 75 ${56+i*2.63}`,blue,.69))+'</g>';
-  // These panes also carry the changing noise and the medical scan. Keep
-  // the bevel outside the image, with the front edges at 0 and 76.
-  const frame = content=>solid(path('M0 0L4 3H80V79H4L0 76Z',ink,.8,blue)
-      +path('M78 3V78H5','#7ae5ff',1.24))
-    +path('M0 0H76V76H0Z',ink,1,paper)+content;
-  function tide(){
-    // Each frame contains its own fixed noise sample, so pausing, resuming
-    // and crossing the loop boundary never produce a random jump.
-    let seed=41972;
-    const rand=()=>((seed=Math.imul(16807,seed)>>>0)%32767)/32767;
-    return times(4,i=>path(`M8 ${110+3*i}C105 ${35+i} 185 ${100+4*i} 302 ${30+3*i}`,
-      i===2?blue:'#81b1e8',i===2?.77:.51))
-      +times(4,i=>move(20+i*70,59-i*9,
-      group('matrix(.92 -.31 0 1 0 0)',frame(
-        '<g class="tide-scene">'+scene()+'</g>'
-        +'<g class="tide-dust">'+times(6,k=>path(times(92,()=>{
-          const x=round(2+rand()*72),y=round(2+rand()*72);
-          return 'M'+x+' '+y+'h.28';
-        }),k===4?vermilion:k%2?blue:ink,.68+.19*(k%4)))+'</g>'
-        +'<rect class="tide-border" width="76" height="76" fill="none" stroke="'+vermilion+'" stroke-width="1.46"/>'))))
-      +path('M46 20H180l-8 -5M180 20l-8 5',blue,1,'none','stroke-dasharray="5 3"')
-      +'<circle class="tide-tick" cx="46" cy="20" r="3.3" fill="'+vermilion+'"/>';
-  }
-  function lumina(){
-    const prism = poly([[63,112],[116,23],[167,112]],'#dae7ffab')
-      +poly([[116,23],[148,13],[199,102],[167,112]],'#f6faffc9')
-      +solid(poly([[63,112],[116,23],[167,112]],ice,ink,1.06)
-        +poly([[116,23],[148,13],[199,102],[167,112]],blue,ink,1.06)
-        +path('M94 107L127 50L153 97Z','none',0,'#c5ffff82')
-        +path('M65 110L116 24L167 111L198 101','#93fffc',1.48))
-      +etch(times(9,i=>path(`M${118+3*i} ${24-i}l51 87`,blue,.58)))
-      +path('M63 112L148 13M63 112L199 102',pale,.9);
-    const rays=times(9,i=>path(`M112 72L230 ${26+i*11}`,i<3?vermilion:blue,1));
-    return shade(126,116,72,7)
-      +group('matrix(.98 -.27 0 1.28 209 37)',frame(scene()))
-      +prism+solid(poly([[112,72],[230,28],[230,107]],'#e5fffe70','none'))
-      +'<g class="luma-rays">'+rays+'</g>'
-      +path('M19 79L112 72',paper,5)
-      +path('M19 79L112 72',blue,1.6)
-      +dot(112,72,5,vermilion)+dot(112,72,2,paper);
-  }
-  function music(){
-    const wave = y=>`M67 ${y}C150 ${y+66} 211 ${y-65} 298 ${y-11}`;
-    const tail=path('M67 66C150 132 211 1 298 55V87C211 33 150 164 67 98Z','none',0,ice);
-    return solid(tail)
-      +times(5,i=>path(wave(66+i*8),i%2?blue:ink,i%2?.64:.91))
-      +'<g class="music-bars">'+times(33,i=>move(101+i*5.9,82+18*Math.sin(i*.19),
-        oval(0,0,1.22,5+15*(1+Math.sin(i*1.4))*(.63+.37*Math.cos(i*.47)),i%9?'#3d6fe99c':vermilion,'none')))
-      +'</g>'+group('matrix(1.14 -.25 .11 1 18 45)',frame(scene()))
-      +group('rotate(-12 228 52)',solid(move(2,2,path('M216 68V26L246 22V62',blue,3)
-        +oval(210,68,7,5,blue)+oval(240,62,7,5,blue)))+path('M216 68V26L246 22V62M216 32L246 28',ink,2)+
-        poly([[216,26],[246,22],[246,28],[216,32]],ink)+oval(210,68,7,5,ink)+oval(240,62,7,5,ink));
-  }
-  function lab(){
-    const crest='M158 10Q189 29 214 28C214 85 199 110 158 132C117 110 102 85 102 28Q127 29 158 10Z';
-    return times(4,i=>group(`rotate(${-20+i*12} 158 75)`,oval(158,75,133,20,'none',pale,.83)))
-      +move(6,2,path(crest,ink,1.3,blue))+path(crest,ink,1.2,ice)
-      +times(4,i=>group(`translate(158 70) scale(${.93-.032*i}) translate(-158 -70)`,path(crest,blue,.62)))
-      +solid(group('translate(158 70) scale(.87) translate(-158 -70)',path(crest,'#89f6ff',1.77,blue)))
-      +path('M144 42H172M149 42V60L132 88Q130 95 136 95H180Q186 95 184 88L167 60V42Z',ink,1.5,paper)
-      +path('M144 76Q151 69 159 74T174 76L181 91H135Z',blue,.8,blue)
-      +'<g class="bubbles">'+dot(156,64,3,vermilion)+dot(161,53,2,vermilion)+dot(166,80,2,paper)+'</g>'
-      +path('M22 84Q150 130 295 56',blue,1,'none','stroke-dasharray="3 5"');
-  }
-  function black(){
-    const rays=times(7,i=>path(`M24 ${42+i*11}Q80 ${43+i*11} 122 74`,blue,.84));
-    return rays+times(7,i=>dot(24,42+i*11,2.3,blue))
-      +'<g class="box-rays">'+times(5,i=>path(`M184 73Q234 67 291 ${27+i*23}`,i===1?vermilion:blue,i===1?1.8:.88)
-        +dot(291,27+i*23,3.2,i===1?vermilion:blue))
-      +'</g>'+shade(157,116,69,14)+cube(157,129,62,'#18316c')
-      +etch(times(20,i=>path(`M${97+i*3} ${46+i*1.2}v55`,'#87a8ff',.53))
-        +times(9,i=>path(`M${161+i*6} ${66-i*2.4}v58`,blue,.76)))
-      +solid(times(4,i=>move(0,-i*9,path('M95 91L157 116L219 91','#7dc1ea',.82)))
-        +oval(157,43,26,9.6,blue,ink,1.1)+oval(157,43,21,7.8,ink,'#86ffff',1.61))
-      +dot(157,32,11,vermilion)+oval(157,43,23,8,'none',blue);
-  }
-  function medical(){
-    const lung = path('M-4 -12C-5 -27 -15 -26 -23 -14S-34 8 -33 22Q-32 31 -21 26C-7 19 -5 24 -4 10Z',ink,1.05,ice)
-      +path('M-4 -5Q-25 -4 -29 16M-16 4Q-13 9 -15 17M-17 -1Q-19 -9 -15 -16',ink,1.05)
-      +path('M-20 7L-22 15L-25 18M-23 11L-27 12M-16 -5Q-9 -10 -10 -17M-17 -6L-22 -8M-14 9L-10 15',blue,.8)
-      +solid(path('M-5 -13C-8 -25 -15 -24 -21 -14M-30 22Q-30 8 -26 0','#cefcff',1.38));
-    return group('matrix(1.17 -.19 0 1 36 42)',frame(move(38,34,lung+group('scale(-1 1)',lung)
-      +path('M0 -27V-8L-19 7M0 -8L19 7',blue,2.2))))
-      +group('matrix(1.22 -.19 0 1 185 47)',frame(
-        '<g class="medical-report">'+times(8,i=>path(`M10 ${11+i*7}h${i%3===0?37:55}`,blue,i?1:2))+'</g>'))
-      +path('M68 85H127L137 67L148 103L158 30L168 87L174 72L182 85H236',paper,6)
-      +path('M68 85H127L137 67L148 103L158 30L168 87L174 72L182 85H236',vermilion,2.25)
-      +'<g class="scan">'+path('M36 0L125 -14',vermilion,2)+path('M36 0L125 -14V7L36 21Z','none',0,'#fd683f23')+'</g>';
-  }
-
-  // Keep the ramp on the shape. Only the pigment changes with the common
-  // finish control, so edges stay registered even during a moving transition.
-  function wash(id,base,colors,axis='x2=".95" y2=".35"'){
-    const radial=axis.startsWith('cx'),tag=radial?'radialGradient':'linearGradient';
-    const stops=colors.map((tone,i)=>
-      `<stop offset="${i/(colors.length-1)}" style="stop-color:color-mix(in srgb,${base},${tone} calc(var(--material,0)*100%))"/>`).join('');
-    return `<${tag} id="${id}" ${axis}>${stops}</${tag}>`;
-  }
-  // A cool wash models the paper folds without replacing the drawn edges.
-  function finish(svg,id){
-    const shades=[
-      ['paper',paper,['#b5d9fd','#f7ffff','#e3f2ff','#c1e9ff','#8ab6eb']],
-      ['obsidian','#18316c',['#173468','#376caa','#0d234e','#0a1f47','#184879']],
-      ['ice',ice,['#e9ffff','#8ed6ef','#5591d0','#b3d8f6','#557ab3']],
-      ['cobalt',blue,['#64cef6','#316bb5','#18498d','#0d285c','#305996']],
-      ['ember',vermilion,['#ffe397','#ff9a38','#fb6621','#c73c0a','#ff9140']]
-    ];
-    let defs='';
-    for(const [name,flat,colors] of shades){
-      const ref=id+'-'+name;
-      if(!svg.includes('fill="'+flat+'"'))continue;
-      defs+=wash(ref,flat,colors,name==='ember'?'cx=".29" cy=".23" r=".8"':undefined);
-      svg=svg.replaceAll('fill="'+flat+'"','fill="url(#'+ref+')"');
-    }
-    return svg+'<defs>'+defs+'</defs>';
-  }
-  const draw = {swe,mind,blog,dial,omni,robot,tide,lumina,music,lab,black,medical};
-
-  let count=0;
-  window.workArt = key => {
-    // The two canvas plates replace their SVG fallback immediately on mount.
-    if(window.workPlay&&(key==='mind'||key==='swe'))return '';
-    const render = Object.hasOwn(draw,key) ? draw[key] : blog;
-    const id='wp'+(++count),svg=render(id);
-    return `<svg class="wp-plate" viewBox="0 0 320 148" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${['swe','mind','robot','dial'].includes(key)?svg:finish(svg,id)}</svg>`;
+  const windowed = (t,a,b,c,d) => ease(t,a,b)*ease(t,d,c);
+  const samples = (n,fn) => Array.from({length:n+1},(_,i)=>fn(i/n,i));
+  const rgb = c => [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const blend = (a,b,u) => {
+    const end=rgb(b);
+    return 'rgb('+rgb(a).map((v,i)=>Math.round(mix(v,end[i],u)))+')';
   };
+  const sans = '"Hanken Grotesk", "PingFang SC", sans-serif';
+  const math = '"Times New Roman", serif';
+  const mono = '"JetBrains Mono", monospace';
+
+  function plate(ctx,s,scriptScale=.64) {
+    const [ink,mid,orange,blue,paper]=s.dark ?
+      ['#f4f5fa','#a2aabb','#ff965e','#83b5ff','#111317'] :
+      ['#17191f','#596372','#ee672d','#3968b5','#ffffff'];
+    const tr=(a,b)=>s.zh?b:a;
+    function fade(a,draw) {
+      if(a<=.001)return;
+      ctx.save();ctx.globalAlpha*=a;draw();ctx.restore();
+    }
+    function line(pts,color=ink,width=1.6,opacity=1,fill=null) {
+      const alpha=ctx.globalAlpha;
+      ctx.globalAlpha=alpha*opacity;
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+      for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+      if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+      if(width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
+      ctx.globalAlpha=alpha;
+    }
+    function dot([x,y],r,color,opacity=1) {
+      const alpha=ctx.globalAlpha;
+      ctx.globalAlpha=alpha*opacity;
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=color;ctx.fill();
+      ctx.globalAlpha=alpha;
+    }
+    function label(text,x,y,size=31,color=ink,align='left',face='550 '+size+'px '+sans) {
+      ctx.font=face;ctx.textAlign=align;ctx.textBaseline='middle';
+      ctx.fillStyle=color;ctx.fillText(text,x,y);
+    }
+    // Runs in the same equation share a math axis, including scripts.
+    function formula(x,y,size,runs,align='center') {
+      const tokens=runs.map(r=>{
+        const [str,style='',color=ink]=typeof r==='string'?[r]:r;
+        const sub=style.includes('_'),sup=style.includes('^');
+        const f=(style.includes('r')?'':'italic ')+size*(sub||sup ? scriptScale : 1)+'px '+math;
+        ctx.font=f;
+        return {str,color,f,w:ctx.measureText(str).width,dy:sub ? .29*size : sup ? -.34*size : 0};
+      });
+      x-=tokens.reduce((a,r)=>a+r.w,0)*(align==='center' ? .5 : align==='right' ? 1 : 0);
+      tokens.forEach(({str,color,f,w,dy})=>{label(str,x,y+dy,size,color,'left',f);x+=w;});
+    }
+    function gradient(a,b,...colors) {
+      const g=ctx.createLinearGradient(a[0],a[1],b[0],b[1]);
+      colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+      return g;
+    }
+    return {ctx,...s,tr,ink,mid,orange,blue,paper,fade,line,dot,label,formula,gradient};
+  }
+
+  // Camera looking into +y, z up. The last coordinate gives the local magnification.
+  function camera(az,el,ox,oy,lens=2100) {
+    const ca=cos(az),sa=sin(az),ce=cos(el),se=sin(el);
+    return (x,y,z=0)=>{
+      const d=x*sa+y*ca, k=lens/(lens+d*ce-z*se);
+      return [ox+(x*ca-y*sa)*k,oy-(d*se+z*ce)*k,k];
+    };
+  }
+
+  // MindRL poster, "How a flow moves probability density". This is an
+  // exact pushforward of N(0,I). Every ring keeps its enclosed mass.
+  const rings=54, divisions=112;
+  const circle=samples(divisions,q=>[cos(q*TAU),sin(q*TAU)]);
+  const dust=Array.from({length:rings+1},()=>[]);
+  for(let i=1;i<=219;i++){
+    const radius=sqrt(-2*log(i/220)),phi=i*2.39996322973;
+    if(radius<=2.48)dust[Math.floor(radius*rings/2.5)].push([radius*cos(phi),radius*sin(phi),i%13]);
+  }
+
+  function density(p,t,az,el,flat,caption) {
+    const {ctx,tr,ink,mid,orange,blue,paper,material,line,dot,fade,label,formula,gradient}=p;
+    const a=1-t*.5, height=132/a*(1-flat), peak=1/(TAU*a);
+    const lens=mix(2550,1760,material);
+    const project=camera(az,el,0,0,lens);
+    const point=(u,v,h)=>project(150*u,109*(a*v+(1-a)*(u*u-1)),h);
+    const surface=(u,v)=>point(u,v,height*exp(-.5*(u*u+v*v)));
+    // Fit the projected silhouette, not a box round the unwarped Gaussian.
+    let l=0,r=0,b=0,top=0;
+    for(let j=0;j<=rings;j+=6)for(let i=0;i<divisions;i+=2){
+      const [x,y]=surface(2.5*j/rings*circle[i][0],2.5*j/rings*circle[i][1]);
+      l=Math.min(l,x);r=Math.max(r,x);top=Math.min(y,top);b=Math.max(y,b);
+    }
+    const zoom=Math.min(815/(r-l),342/(b-top),1.44);
+    const ox=480-zoom*(l+r)/2,oy=261-zoom*(top+b)/2;
+    ctx.save();ctx.translate(ox,oy);ctx.scale(zoom,zoom);
+    const origin=point(0,0,0),summit=surface(0,0);
+    // Sparse registration lines on the untransformed probability plane.
+    ctx.save();ctx.beginPath();ctx.rect((32-ox)/zoom,(82-oy)/zoom,896/zoom,367/zoom);ctx.clip();
+    ctx.setLineDash([4,7]);
+    for(let j=-2;j<=2;j++){
+      const v=j*100,span=315*Math.sqrt(1-j*j/7);
+      line([project(-span,v),project(span,v)],mid,1.25,j ? .33 : .69);
+      line([project(v,-span*.65),project(v,span*.77)],mid,1.25,j ? .33 : .69);
+    }
+    ctx.restore();
+    const floor=radius=>circle.map(([u,v])=>point(radius*u,radius*v,0));
+    for(const radius of [1,2])line(floor(radius),blue,1.35,.65);
+    let last=null;
+    for(let j=rings;j>=0;j--){
+      const rad=j*2.5/rings, mass=exp(-.5*rad*rad), h=height*mass;
+      const path=circle.map(([u,v])=>point(rad*u,rad*v,h));
+      const warm=ease(mass,.04,.85)*(.21+.79*t);
+      const tone=blend(blue,orange,warm);
+      const strength=(.08+.9*mass)*(.69+.22*material);
+      const wash=gradient(path[56],path[0],blend(paper,blue,strength*.74),
+        blend(paper,orange,strength*warm*.63),blend(paper,orange,strength*warm));
+      line(path,tone,0,1,wash);
+      line(path, j%9===0?ink:tone,j%9===0?1.65:1.16,.78);
+      if(last)for(let i=0;i<divisions;i+=4){
+        line([last[i],path[i]],j%9===0?ink:mid,1.12,.42);
+      }
+      for(const [u,v,seed] of dust[j]){
+        const q=surface(u,v);
+        dot(q,(seed%3===0?2.61:1.93)*q[2],seed%4===0?orange:ink,.84);
+      }
+      last=path;
+    }
+    fade(caption,()=>{
+      dot(summit,9,paper);dot(summit,6,orange);
+      const end=[(484-ox)/zoom,(51-oy)/zoom];
+      line([summit,[clamp(summit[0],(406-ox)/zoom,end[0]-18),end[1]],end],mid,1.35);
+      ctx.setLineDash([3,5]);line([summit,origin],orange,1.3,.74);ctx.setLineDash([]);
+    });
+    ctx.restore();
+    fade(caption,()=>{
+      label(tr('Flow density','连续流密度'),42,53,40);
+      formula(916,54,41,[['t = ','',mid],[t.toFixed(2),'r',orange]],'right');
+      label(tr('Peak','峰值'),500,53,35,mid);
+      label(peak.toFixed(3),718,53,39,ink,'right','500 39px '+mono);
+      formula(480,484,43,['F',['t','_'],'(u, v)',[' = (','r'],'u',[' , (1 − ','r'],'t',['/2) ','r'],'v',[' + ','r'],
+        't',['/2 (','r'],'u',['2','r^'],[' − 1))','r']]);
+    });
+  }
+
+  // Same two-token example as the poster. P(00)=P(11)=1/2, with no
+  // off-diagonal mass. The product of the marginals puts 1/4 on each pair.
+  function discrete(p,az,el,parallel,rise,caption) {
+    const {ctx,tr,ink,mid,orange,blue,paper,line,fade,label,formula,gradient,material}=p;
+    const project=camera(az,el,480,366,3200-720*material);
+    const base=(x,y,z=0)=>project(x*196,y*128,z*415);
+    const corners=(x,z)=>[[-.33,-.48],[.33,-.48],[.33,.48],[-.33,.48]].map(([a,b])=>base(x+a,b,z));
+    ctx.setLineDash([4,6]);
+    for(let i=-2;i<=2;i++){
+      line([base(i,-.91),base(i,.91)],mid,1.3,.48);
+      line([base(-2,i*.42),base(2,i*.42)],mid,1.3,.48);
+    }
+    ctx.setLineDash([]);
+    // Lay the four outcomes on one axis so "01" and "10" stay visible
+    // even behind a much larger probability in either neighbouring cell.
+    for(const i of (az>0?[3,2,1,0]:[0,1,2,3])) {
+      const x=i-1.5,off=i===1||i===2,id=['00','01','10','11'][i];
+      const v=(off?parallel*.25:.5-.25*parallel)*rise;
+      const foot=corners(x,0),cap=corners(x,v),color=off?orange:blue;
+      if(off&&parallel<.01) {
+        ctx.setLineDash([5,5]);line(foot,mid,1.5,.65,paper);ctx.setLineDash([]);
+      } else {
+        const fill=gradient(foot[0],cap[0],blend(paper,color,.05),blend(paper,color,.42+material*.34));
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4;
+          if(foot[i][0]>=foot[j][0])continue;
+          line([foot[i],foot[j],cap[j],cap[i]],ink,1.7,1,fill);
+          for(let n=1;n<14;n++){
+            const u=n/14;
+            const at=points=>[mix(points[i][0],points[j][0],u),mix(points[i][1],points[j][1],u)];
+            line([at(foot),at(cap)],color,1.08,.43);
+          }
+        }
+        line(cap,ink,1.7,1,blend(paper,color,.19+material*.18));
+      }
+      const [X,Y]=base(x,0,v);
+      fade(caption,()=>{
+        label(id,X,Y,31,off&&parallel<.1?mid:ink,'center','500 31px '+mono);
+        if(v>.001) {
+          const lo=Math.min(...cap.map(a=>a[1]));
+          const endpoint=parallel===1||parallel===0;
+          if(endpoint&&rise===1)label(parallel?'¼':'½',X,lo-23,38,color,'center','500 39px '+math);
+        }
+      });
+    }
+    const joint=caption*(p.choice<0?ease(p.t,10.14,9.66):1-parallel);
+    fade(joint,()=>{
+      label(tr('Autoregressive','自回归'),42,53,40);
+      label(tr('Condition on the first token','按前一个词元生成'),914,53,30,mid,'right');
+      formula(480,484,44,['P(x',['1','r_'],', x',['2','r_'],[') = ','r'],'P(x',['1','r_'],') P(x',['2','r_'],[' | ','r'],'x',['1','r_'],')']);
+    });
+    fade(caption*(p.choice<0?ease(p.t,12.05,12.65):parallel),()=>{
+      label(tr('Parallel sampling','并行采样'),42,53,40);
+      label(tr('CTC = 1 bit  →  smaller blocks','CTC = 1 比特  →  缩小分块'),914,53,30,orange,'right');
+      formula(480,484,44,['Q(x',['1','r_'],', x',['2','r_'],[') = ','r'],'P(x',['1','r_'],') P(x',['2','r_'],')']);
+    });
+  }
+
+  films.mind={
+    duration:24, orbit:true, choices:[['Flow','连续流'],['AR','自回归'],['Parallel','并行']],
+    draw(ctx,s){
+      const p=plate(ctx,s,.74), {t,choice,yaw,pitch,fade}=p;
+      const manual=choice>=0, q=t*TAU/24;
+      const discreteWeight=manual?+(choice>0):windowed(t,4.85,5.95,17,18.1);
+      const transition=manual ? 0 : windowed(t,3.25,4.35,6.1,7.12)+windowed(t,17.0,18.05,19.48,20.37);
+      if(discreteWeight<1) {
+        const step=manual ? .5+.5*cos(3*q) : ease(t<6?t+24:t,19.65,25.25);
+        const bank=manual?(1-cos(3*q))*.19:windowed(t,1,5,16,20)*.58;
+        const az=clamp(-.49+.45*sin(2*q)+yaw,-.97,.97);
+        const el=clamp(.38+.08*sin(q)+bank+pitch,.19,1.22);
+        fade(1-discreteWeight,()=>density(p,step,az,el,discreteWeight,discreteWeight===0 ? ease(transition,.46,0) : 0));
+      }
+      if(discreteWeight>0) {
+        const parallel=manual?+(choice===2):ease(t,10.65,12.05);
+        const az=clamp((manual ? .2*sin(3*q) : .22*cos((t-6)*.57))+yaw*.35,-.32,.32);
+        const el=clamp(.42+.06*sin(q*3)+pitch,.32,.50);
+        const rise=manual?1:windowed(t,5.2,7.47,17.15,18.35);
+        fade(discreteWeight,()=>discrete(p,az,el,parallel,rise,ease(transition,.46,0)));
+      }
+      if(!manual) {
+        fade(ease(transition,.54,1),()=>{
+          const line=t<8?p.tr('Same reward, different updates','同一个奖励，不同的更新方式'):
+            p.tr('A flow needs a path score or a surrogate','连续流需要路径评分或替代量');
+          p.label(line,480,53,39,p.ink,'center');
+        });
+        fade(windowed(t,10.19,10.52,11.72,12.03),()=>{
+          p.label(p.tr('What if the tokens are sampled independently?','如果让两个词元各自独立采样？'),480,53,37,p.ink,'center');
+        });
+      }
+    }
+  };
+
+  // TIDE (AAAI 2026), Eqs. 2 and 5, Table 1. The waveform illustrates a
+  // time-conditioned code, not a recorded activation tensor. Apply TopK
+  // exactly: five of the hundred illustrated latent coordinates per row.
+  const tideRows=Array.from({length:22},(_,r)=>{
+    const q=r/21;
+    const values=Array.from({length:100},(_,j)=>{
+      const x=j/100;
+      const h=(u,s)=>exp(-(((x-u)/s)**2));
+      const envelope=.54*h(.17+q*.14,.058)+.89*h(.49+.15*cos(q*4.4),.046)
+        +.7*h(.75+.08*sin(q*5),.075)+.12*h(.12,.2);
+      const ripples=.35*sin(j*2.45+r*.7)+.21*sin(j*1.24-r*.64)+.31*cos(j*4.45+r*.17);
+      return Math.max(.015,.045+envelope*(.71+ripples*.53)+.058*ripples);
+    });
+    const cutoff=values.slice().sort((a,b)=>b-a)[4];
+    return values.map(value=>({value,selected:value>=cutoff}));
+  });
+
+  films.tide={
+    duration:19,
+    draw(ctx,s) {
+      const {tr,t,material,fade,line,dot,label,formula,gradient,ink,mid,orange,blue,paper}=plate(ctx,s);
+      const focus=windowed(t,4,6.75,12.3,15.2);
+      const sparse=windowed(t,8,9.8,16.7,18.9);
+      const cut=12+6*ease(t,0,4)-6*ease(t,15.6,19);
+      const az=mix(-.39+.105*sin(t*TAU/19),.083*cos(t*.8),focus);
+      const el=mix(.50+.042*sin(t*TAU/19),.15,focus);
+      const P=camera(az,el,476,302+88*focus,mix(3200,2500,material));
+      const w=340+66*focus, depth=170;
+      const shift=(cut/21-.5)*2*focus;
+      const point=(j,r,v=0)=>P((j/99*2-1)*w,(1-2*r/21+shift)*depth,v*(138+98*focus));
+      ctx.setLineDash([3,7]);
+      for(const j of [0,20,40,60,80,99])line([point(j,0),point(j,21)],mid,1.2,.55*(1-focus));
+      ctx.setLineDash([]);
+      const wash=gradient([480,115],[480,438],blend(paper,blue,.42+.23*material),paper);
+      for(let r=0;r<22;r++){
+        const v=tideRows[r],active=Math.max(0,1-Math.abs(cut-r));
+        const alpha=1-focus*(1-active);
+        if(alpha<.002)continue;
+        const u=sparse*ease(t,8+r*.019,9.1+r*.019);
+        const baseline=[point(0,r),point(99,r)];
+        const profile=v.map(({value,selected},j)=>point(j,r,value*(selected?1:1-u)));
+        const strip=[...profile,baseline[1],baseline[0]];
+        fade(alpha,()=>{
+          line(strip,ink,0,1-u,paper);
+          line(strip,ink,0,.9*(1-u),wash);
+          line(profile,ink,1.35,.8*(1-u));
+          line(baseline,mid,1.05,.42);
+          if(active>0) {
+            line(strip,ink,0,active*.21*(1-u),orange);
+            line(profile,orange,2.5,active*(1-u));
+            line(baseline,ink,1.65,active);
+          }
+          for(let j=0;j<100;j++){
+            const {selected}=v[j],q=profile[j];
+            if(!selected) {
+              if(focus>.1)line([point(j,r),point(j,r,v[j].value)],mid,1.3,focus*(.62-.4*u));
+              continue;
+            }
+            const emphasis=active*(1-sparse)+sparse;
+            if(emphasis<.01)continue;
+            line([point(j,r),q],active>.5?orange:blue,1.8+focus*2,emphasis);
+            dot(q,3.3+focus*3,active>.5?orange:blue,emphasis);
+          }
+        });
+      }
+      const peak=point(99,cut);
+      fade(1-focus,()=>{
+        line([peak,[peak[0]+25,peak[1]]],orange,1.6);
+        dot(peak,4.2,orange);
+        formula(peak[0]+37,peak[1]-3,34,[['t','',orange]]);
+      });
+      const mod=windowed(t,2.22,2.77,7.6,8.12),top=windowed(t,8.12,8.76,16.3,17.2);
+      const main=1-ease(t,1.63,2.22)+ease(t,17.2,17.92);
+      fade(main,()=>{
+        label(tr('Inside a diffusion transformer','扩散 Transformer 内部'),42,53,39);
+        label(tr('Denoising steps','去噪时间步'),480,486,30,mid,'center');
+      });
+      fade(mod,()=>{
+        label(tr('Modulate by timestep','按时间步调节激活'),42,53,39);
+        formula(480,486,37,['x',['mod','r_'],[' = ','r'],'x',[' (1 + scale(','r'],['t','',orange],[')) + shift(','r'],['t','',orange],[')','r']]);
+      });
+      fade(top,()=>{
+        label(tr('Keep the strongest 5%','保留最强的 5% 特征'),42,53,39);
+        formula(480,486,39,['z',[' = TopK(','r'],'ℓ',[')','r']]);
+      });
+      label(tr('Schematic','示意'),918,53,25,mid,'right');
+    }
+  };
+
+  // The two matching 2:1 images come from the architecture figure on the
+  // project page. Extract only the conditioning edges and decoded example.
+  const frames=new WeakMap();
+  function crops(image) {
+    if(frames.has(image))return frames.get(image);
+    function crop(x,y,w) {
+      const out=document.createElement('canvas');
+      out.width=420;out.height=210;
+      out.getContext('2d',{willReadFrequently:x===1080}).drawImage(image,x,y,w,210,0,0,420,210);
+      return out;
+    }
+    const edge=crop(1080,974,418),output=crop(2162,10,420);
+    function etching(bg,fg) {
+      const layer=document.createElement('canvas');
+      layer.width=420;layer.height=210;
+      const ctx=layer.getContext('2d'),data=edge.getContext('2d').getImageData(0,0,420,210);
+      const back=rgb(bg),front=rgb(fg);
+      for(let i=0;i<data.data.length;i+=4){
+        const u=clamp(data.data[i]/115);
+        for(let c=0;c<3;c++)data.data[i+c]=mix(back[c],front[c],u);
+      }
+      ctx.putImageData(data,0,0);
+      return layer;
+    }
+    const result={output,light:etching('#ffffff','#17191f'),dark:etching('#111317','#f4f5fa')};
+    frames.set(image,result);return result;
+  }
+
+  // A gently perspective-projected plane. The cells separate only while
+  // the camera pulls back. At rest draw a single crop without tile seams.
+  function imagePlane(p,frame,output,turn,count) {
+    const {ctx,t,material,mid,ink,orange,blue,line}=p;
+    const side=output?1:-1;
+    const x0=480+side*turn*231,y0=268;
+    const width=mix(700,354,turn);
+    const yaw=side*turn*(.39+.1*material+.12*sin(t*.7));
+    const pitch=turn*(.4+.09*cos(t*.6)+.06*material);
+    const lens=1280-220*material;
+    const height=width/2;
+    function project(x,y,z=0) {
+      const xx=(x-.5)*width,yy=(y-.5)*height;
+      const depth=xx*sin(yaw)+z*cos(yaw);
+      const k=lens/(lens+depth*cos(pitch)+yy*sin(pitch));
+      return [x0+(xx*cos(yaw)-z*sin(yaw))*k,y0+(yy*cos(pitch)-depth*sin(pitch))*k];
+    }
+    if(turn<.001) {
+      ctx.drawImage(frame,x0-width/2,y0-height/2,width,height);return;
+    }
+    // Patch count is a visual grouping, independent of the tokenizer's vocabulary.
+    const cols=14,rows=7;
+    for(let j=0;j<=rows;j++)line([project(0,j/rows),project(1,j/rows)],mid,1.2,turn*.37);
+    for(let i=0;i<=cols;i++)line([project(i/cols,0),project(i/cols,1)],mid,1.2,turn*.37);
+    const order=output?1:-1;
+    for(let n=0;n<cols*rows;n++) {
+      const i=order===1?n:cols*rows-1-n;
+      const q=output?ease(count,i-6,i):1;
+      if(!q)continue;
+      const x=(i%cols+.5)/cols,y=(Math.floor(i/cols)+.5)/rows;
+      const depth=turn*(output?(1-q)*-105:10*sin(9*x-2*t+y*4));
+      const [cx,cy]=project(x,y,depth);
+      const w=(1.036-.148*turn)/cols,h=(1.036-.148*turn)/rows;
+      const [ux,uy]=project(x+w,y,depth),[vx,vy]=project(x,y+h,depth);
+      const lift=(1-q)*(1+.19*material);
+      ctx.save();
+      ctx.globalAlpha*=.4+.6*q;
+      ctx.transform(ux-cx,uy-cy,vx-cx,vy-cy,cx-lift*114,cy-lift*56);
+      ctx.rotate(.25*lift);
+      ctx.drawImage(frame,(x-.5/cols)*420,(y-.5/rows)*210,420/cols,210/rows,-.5,-.5,1,1);
+      ctx.restore();
+      if(q<1)line([project(x,y),[cx-lift*114,cy-lift*56]],orange,1.4,.36);
+    }
+    const outline=[[0,0],[1,0],[1,1],[0,1],[0,0]].map(([x,y])=>project(x,y));
+    line(outline,output?ink:blue,1.55,.65*turn);
+  }
+
+  films.lumina={
+    duration:20,src:'/assets/projects/lumina-mgpt-2-architecture.png',
+    draw(ctx,s){
+      const p=plate(ctx,s);
+      const {tr,t,dark,image,ink,blue,mid,orange,label,formula,line,dot,fade}=p;
+      const overview=windowed(t,2.67,5.69,12.7,15.67);
+      const generating=windowed(t,5.4,6.08,12.3,12.96);
+      const caption=windowed(t,4.15,4.91,13.03,13.86);
+      const wipe=ease(t<3?t+20:t,17.55,22.45);
+      const progress=clamp((t-5.74)/6.44);
+      if(!image) {
+        label(tr('Text + reference → image','文字 + 参考图 → 生成图像'),480,264,40,ink,'center');
+        return;
+      }
+      const pair=crops(image),edge=dark?pair.dark:pair.light;
+      if(overview<.001) {
+        ctx.drawImage(edge,130,93,700,350);
+        const cut=130+700*wipe;
+        ctx.save();ctx.beginPath();ctx.rect(cut,93,830-cut,350);ctx.clip();
+        ctx.drawImage(pair.output,130,93,700,350);ctx.restore();
+        fade(ease(wipe,0,.035)*ease(wipe,1,.965),()=>{
+          line([[cut,88],[cut,449]],orange,2.4);dot([cut,88],4.3,orange);dot([cut,449],4.3,orange);
+        });
+        // Register the corners of the pair without enclosing the picture.
+        for(const x of [130,830])for(const y of [93,443]){
+          const dx=x===130?-1:1,dy=y===93?-1:1;
+          line([[x-13*dx,y+7*dy],[x+7*dx,y+7*dy],[x+7*dx,y-13*dy]],ink,1.6);
+        }
+      } else {
+        fade(ease(t,13.71,12.5),()=>imagePlane(p,edge,false,overview,0));
+        fade(ease(t,4.11,5.62),()=>imagePlane(p,pair.output,true,overview,progress*103-6));
+        fade(generating,()=>{
+          const trajectory=u=>[391+175*u,263-42*sin(PI*u)+12*sin(2*PI*u)];
+          line(samples(32,trajectory),mid,1.4,.61);
+          for(let i=0;i<8;i++) {
+            const u=(i/8+t*.68)%1;
+            dot(trajectory(u),u<.5?3.2:4.6,u<.5?blue:orange,sin(PI*u));
+          }
+        });
+      }
+      fade(ease(caption,.46,0),()=>{
+        label(tr('From edges to an image','从边缘到图像'),480,48,38,ink,'center');
+        label(tr('“Beaver with glasses enjoying whiskey in cozy room.”','“一只戴眼镜的河狸在温馨的房间里品着威士忌。”'),480,490,30,mid,'center');
+      });
+      fade(ease(caption,.54,1),()=>{
+        label(tr('Text + reference','文字 + 参考图'),238,56,35,blue,'center');
+        label(tr('Image tokens','图像词元'),708,56,35,ink,'center');
+        formula(480,482,38,['p(x',['i','_'],[' | ','r'],'x',['<i','_'],[tr(', text, edges)',', 文字, 边缘图)'),'r']]);
+      });
+    }
+  };
+
 })();

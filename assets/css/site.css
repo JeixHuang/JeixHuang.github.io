@@ -1115,11 +1115,11 @@ pre,
 .settings #motion .icon{width:17px;height:17px}
 .settings #motion {display:grid;place-items:center}
 .interior h1 {
-  font-size:clamp(36px,3.63vw,51px);
-  font-weight:397;line-height:1.11;letter-spacing:-.026em;
-  font-variation-settings:'opsz' 50;text-wrap:balance;
+  font-size:clamp(32px,3.2vw,44px);
+  font-weight:600;line-height:1.14;letter-spacing:-.026em;
+  text-wrap:balance;
 }
-.interior h1 .zh {font-size:.82em;letter-spacing:.028em;font-weight:540}
+.interior h1 .zh {font-size:.88em;letter-spacing:0;font-weight:600}
 .interior h1,.entry-meta,.post-card-body h2,.post-excerpt {animation:enter .75s var(--ease) backwards}
 .collection {padding-block:clamp(60px,6.8vw,100px) clamp(52px,6vw,88px)}
 .collection-header,.reading-tools {display:flex;align-items:center;gap:clamp(20px,2.35vw,34px)}
@@ -1132,7 +1132,7 @@ pre,
 .print-mode:is(:hover,[aria-pressed=true]),.entry-meta a:hover {color:var(--blue)}
 .print-mode:hover .icon {transform:rotate(-12deg)}
 .print-mode+.more:before {content:"";height:1.15em;border-left:1px solid var(--line);margin:0 clamp(12px,1.66vw,24px) 0 0}
-.entry-meta {display:flex;gap:.72em;align-items:baseline;flex-wrap:wrap;font:450 13px/1.58 DM,sans-serif;color:var(--quiet);letter-spacing:.005em;font-variant-numeric:tabular-nums}
+.entry-meta {display:flex;gap:.72em;align-items:baseline;flex-wrap:wrap;font:400 13px/1.58 var(--mono);color:var(--quiet);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .entry-meta time {padding:0}
 
 /* A single link per entry. The drawing is part of the page, without a tile. */
@@ -1161,7 +1161,7 @@ pre,
 .project-list {margin-top:clamp(20px,2.3vw,34px)}
 .project-card {grid-template-columns:clamp(285px,29%,346px) minmax(0,1fr);padding-block:clamp(34px,3.6vw,48px);scroll-margin-top:24px}
 .project-copy {min-width:0;max-width:635px}
-.project-copy h2,.post-card-body h2 {font:418 clamp(28px,2.52vw,36px)/1.14 var(--serif);letter-spacing:-.023em;font-variation-settings:'opsz' 38}
+.project-copy h2,.post-card-body h2 {font:600 clamp(22px,2vw,27px)/1.24 var(--sans);letter-spacing:-.02em}
 .project-copy .ext {margin-top:18px;gap:9px 21px}
 .project-copy .ext a {font-weight:505}
 .project-art {width:100%;min-width:0}
@@ -1185,23 +1185,24 @@ body:has(dialog[open]) {overflow:hidden}
 .reading-tools .more:hover {color:var(--blue)}
 .reading-tools .more svg {transform:rotate(180deg);width:1.1em;height:1.1em}
 .reading-tools .more:hover svg {transform:translateX(-3px) rotate(180deg)}
-.article-header {text-align:center}
-.article-header h1 {font-size:clamp(36px,3.52vw,48px)}
-.article-header .entry-meta {justify-content:center;margin:12px 0 0;gap:4px .7em}
-.article-tldr {line-height:1.63;color:var(--copy);font-size:var(--prose);margin-top:1.4em;text-wrap:pretty}
-.article-header .print {margin:clamp(23px,2.9vw,42px) auto clamp(29px,3.26vw,46px);width:min(100%,600px)}
-.article-body {font-size:clamp(16px,1.21vw,17.5px);line-height:1.79;letter-spacing:.001em;color:var(--ink);overflow-wrap:anywhere}
-.article-body p {text-wrap:pretty;margin-bottom:1.14em}
-.article-body a:not([class]) {color:var(--blue);text-decoration:underline;text-decoration-color:var(--underline);text-underline-offset:.2em}
+.article-header {text-align:left}
+.article-header h1 {font-size:clamp(30px,3.2vw,42px);font-weight:600;letter-spacing:-.026em}
+.article-header .entry-meta {justify-content:flex-start;margin:12px 0 0;gap:4px .7em}
+.article-tldr {line-height:1.65;color:var(--copy);font-size:17px;margin-top:1.1em;text-wrap:pretty}
+.article-header .print {margin:clamp(24px,2.9vw,40px) auto clamp(28px,3.2vw,42px);width:100%}
+.article-body {font-size:clamp(16px,1.15vw,17px);line-height:1.74;letter-spacing:-.003em;color:var(--ink-2);overflow-wrap:anywhere}
+.article-body p {text-wrap:pretty;margin-bottom:1.18em}
+.article-body a:not([class]) {color:var(--ink);text-decoration:underline;text-decoration-color:var(--underline);text-underline-offset:.22em;transition:color .18s,text-decoration-color .18s}
+.article-body a:not([class]):hover {color:var(--blue);text-decoration-color:var(--blue)}
 .article-body :is(img,video,canvas,svg) {max-width:100%}
-.article-body :is(h2,h3) {font-weight:485;font-size:clamp(23px,2.2vw,30px);font-variation-settings:'opsz' 30}
-.article-body h3 {font-size:22px;font-variation-settings:'opsz' 23}
-.article-body :is(p,li) [data-lang=zh] {line-height:1.84;letter-spacing:.012em}
-html[lang=zh-CN] .article-body h2 {font-size:clamp(21px,2vw,26px);line-height:1.5;text-wrap:balance}
-.article-body h3 [data-lang=zh] {font-size:.92em;line-height:1.45}
+.article-body :is(h2,h3) {font-weight:600;font-size:clamp(21px,2vw,26px);letter-spacing:-.02em;color:var(--ink)}
+.article-body h3 {font-size:19.5px}
+.article-body :is(p,li) [data-lang=zh] {line-height:1.82;letter-spacing:.006em}
+html[lang=zh-CN] .article-body h2 {font-size:clamp(20px,1.9vw,24px);line-height:1.45;text-wrap:balance}
+.article-body h3 [data-lang=zh] {font-size:.94em;line-height:1.45}
 .post-citation {border-top:1px solid var(--line);margin-top:clamp(36px,3.6vw,54px);padding-top:29px}
 .citation-head {display:flex;justify-content:space-between;gap:18px;align-items:center}
-.post-citation .citation-head h2 {font-size:23px;font-variation-settings:'opsz' 24;font-weight:448;letter-spacing:-.012em}
+.post-citation .citation-head h2 {font-size:20px;font-weight:600;letter-spacing:-.018em}
 .copy-citation-btn,.post-citation summary {font-size:13px;line-height:1.6;font-weight:495;color:var(--copy);cursor:pointer;list-style:none}
 .copy-citation-btn:hover,.post-citation summary:hover {color:var(--blue)}
 .citation-line,.copy-status {font-size:14px;color:var(--quiet);margin-top:10px}

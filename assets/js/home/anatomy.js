@@ -52,8 +52,8 @@ const anatomy=(()=>{
   function draft(){
     const dark=night();
     [ink,deep,blue,sky,paper,soft,accent]=dark?
-    ['#e6eeff','#9fbbf2','#79a5ff','#5472a5','#16181c','#233759','#ffa774']:
-    ['#172b4a','#27416f','#164cba','#849fcd','#fbfaf7','#dfebfd','#e34c23'];
+    ['#eef3fc','#98b2db','#7aa8ff','#465e85','#111317','#1c2638','#ff8457']:
+    ['#181c24','#2c3c58','#1a64e8','#9cb0cf','#ffffff','#eef4ff','#e04e1d'];
     const scale=sheet.width/1536;
     g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,1536,1024);
     g.lineJoin='round';g.lineCap='round';
@@ -132,7 +132,7 @@ const anatomy=(()=>{
     }
     g.restore()
   }
-  let angle=0,aim=null,cut=still?.541:.07,old=-5,lastTime=-1;
+  let angle=0,aim=null,cut=0,old=-5,lastTime=-1;
   function motion(t){
     // Project rotating points around the cross-section of the actuator.
     dial.clearRect(0,0,720,545);dial.save();dial.scale(1.25,1.25);
@@ -147,9 +147,9 @@ const anatomy=(()=>{
     dial.restore()
   }
   function advance(dt,f,time){
-    const idle=.536+.012*sin(time*.84);
-    const goal=solid?1.18:aim===null?mix(.083,idle,smoother((f-.06)/.772)):aim;
-    cut=still?(solid?1.18:.536):damp(cut,goal,7.8,dt);
+    // Default to full crisp line art; pointer hover or 3D view reveals the ceramic shell.
+    const goal=solid?1.18:aim===null?0:aim;
+    cut=still?(solid?1.18:0):damp(cut,goal,7.8,dt);
     if(Math.abs(cut-old)>.00086){
       rig.style.setProperty('--cut',(cut*100).toFixed(2)+'%');old=cut
     }

@@ -76,7 +76,7 @@ function controls(){
   label('#lang','切换为中文','Switch to English');
   label('#motion',still?'Resume motion':'Pause motion',still?'开启动效':'暂停动效');
   label('#tone',night()?'Light mode':'Dark mode',night()?'浅色模式':'深色模式');
-  $('meta[name=theme-color]').content=night()?'#16181c':'#fbfaf7';
+  $('meta[name=theme-color]').content=night()?'#111317':'#ffffff';
   for(const [key,prev] of Object.entries({theme,locale:language,motion})){
     const value=root.dataset[key];
     if(value!==prev)window.dispatchEvent(new CustomEvent('jeix:'+key+'change',{detail:{[key]:value}}))
@@ -140,8 +140,8 @@ window.addEventListener('pageshow',event=>{
 // Reusable pen and wash for live illustrations.
 function inkPalette(){
   return night()?
-    {pen:'#bfd0ec',black:'#e8edfe',blue:'#81adff',light:'#3f5c8a',mid:'#6692d4',paper:'#16181c',wash:'#1e2d45',glint:'#91c4ff',warm:'#ff8758'}:
-    {pen:'#203959',black:'#16202f',blue:'#174dc8',light:'#b0c2e1',mid:'#7595c9',paper:'#fbfaf7',wash:'#e2ebfd',glint:'#4e89fb',warm:'#f45a27'}
+    {pen:'#c9d4e8',black:'#eef2fa',blue:'#7aa8ff',light:'#374863',mid:'#5d7db0',paper:'#111317',wash:'#1a2230',glint:'#91c4ff',warm:'#ff7e52'}:
+    {pen:'#1c2433',black:'#12161f',blue:'#1a64e8',light:'#c5d2e8',mid:'#6d87b8',paper:'#ffffff',wash:'#edf3ff',glint:'#4d8dff',warm:'#e04e1d'}
 }
 function plotter(g){
   function path(d,stroke,width=1.8,fill){

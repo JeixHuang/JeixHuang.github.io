@@ -299,8 +299,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
             errors.append(f"{route}: missing shared controls")
         paths = {urlparse(ref).path for ref in page.refs}
         if not {"/assets/css/shared.css", "/assets/js/shared.js",
-                "/assets/fonts/dm-sans-latin-wght-normal.woff2",
-                "/assets/fonts/newsreader-latin-standard-normal.woff2"} <= paths:
+                "/assets/fonts/hanken-grotesk-latin-normal.woff2",
+                "/assets/fonts/jetbrains-mono-latin-normal.woff2"} <= paths:
             errors.append(f"{route}: missing shared styles, scripts or local fonts")
         if not any(ic.get("type") == "image/jpeg" for ic in page.icons):
             errors.append(f'{route}: favicon must specify type="image/jpeg"')

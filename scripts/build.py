@@ -1346,7 +1346,7 @@ def load_post(post_dir: Path, url_prefix: str = "/blog") -> Optional[Dict[str, A
 # ---------------------------------------------------------------------------
 def page_assets(page: str) -> str:
     """All reading surfaces use the same fonts, masthead and preference controls."""
-    fonts = ("newsreader-latin-standard-normal", "newsreader-latin-standard-italic", "dm-sans-latin-wght-normal")
+    fonts = ("hanken-grotesk-latin-normal", "hanken-grotesk-latin-italic", "jetbrains-mono-latin-normal", "caveat-latin-normal")
     styles = ["shared"]
     scripts = ["shared"]
     if page in ("home", "projects"):
@@ -1367,7 +1367,7 @@ def page_assets(page: str) -> str:
     if page == "home":
         scripts.extend(["home/folio-art", "home/folio-play", "home/folio-extra", "home/folio"])
 
-    tags = ['<meta name="theme-color" content="#fbfaf7">']
+    tags = ['<meta name="theme-color" content="#ffffff">']
     for font in fonts:
         tags.append(f'<link rel="preload" href="/assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>')
     for name in styles:
