@@ -12,10 +12,14 @@ function size(large,point){
   if(large){sheet.scrollLeft=u*sheet.scrollWidth-sheet.clientWidth/2;sheet.scrollTop=v*sheet.scrollHeight-sheet.clientHeight/2}
   else sheet.scrollTo(0,0)
 }
-$('#viewPoster').onclick=()=>{
+// Each filter or page change replaces the link, not the dialog.
+$('#works').addEventListener('click',event=>{
+  if(!event.target.closest('#viewPoster')||event.metaKey||event.ctrlKey||
+     event.shiftKey||event.altKey||!poster.showModal)return;
+  event.preventDefault();
   const img=sheet.querySelector('img');img.loading='eager';
   poster.showModal();size(false)
-};
+});
 $('#posterClose').onclick=()=>poster.close();
 poster.onclick=e=>{if(e.target===poster)poster.close()};
 zoom.onclick=()=>size(!poster.classList.contains('zoom'));
@@ -37,64 +41,9 @@ sheet.onlostpointercapture=()=>{start=null};
 sheet.onclick=e=>{if(!dragged)size(!poster.classList.contains('zoom'),e)};
 })();
 
-// Put each group on its own scroller on narrow screens. Desktop CSS
-// still lays out four across if the script is delayed or disabled.
-(()=>{
-  const first=$('#studies');
-  if(!first)return;
-  const projects=Array.from(first.children),perRow=4;
-  const directions=$('#work .paging');
-  function enableRow(row,paging){
-    const [prev,next]=paging.children;
-    const cards=Array.from(row.children);
-    row.style.setProperty('--columns',cards.length);
-    function refresh(){
-      const x=row.scrollLeft,last=row.scrollWidth-row.clientWidth;
-      prev.setAttribute('aria-disabled',String(x<=1));
-      next.setAttribute('aria-disabled',String(x>=last-1));
-      paging.hidden=last<=1
-    }
-    function move(dir){
-      const points=cards.map(c=>c.offsetLeft-cards[0].offsetLeft);
-      if(dir<0)points.reverse();
-      const x=points.find(v=>(v-row.scrollLeft)*dir>2);
-      if(x!==undefined)row.scrollTo({left:x,behavior:still?'instant':'smooth'})
-    }
-    next.onclick=()=>move(1);prev.onclick=()=>move(-1);
-    row.addEventListener('scroll',refresh,{passive:true});
-    new ResizeObserver(refresh).observe(row);
-    const visibility=new IntersectionObserver(entries=>{
-      for(const e of entries)e.target.classList.toggle('partial',e.intersectionRatio<.62)
-    },{root:row,threshold:.62});
-    for(const article of cards)visibility.observe(article);
-    refresh()
-  }
-  let last=first;
-  for(let n=perRow;n<projects.length;n+=perRow){
-    const row=document.createElement('div'),nav=directions.cloneNode(true);
-    row.className='studies';row.id='studies-'+(1+n/perRow);
-    nav.classList.add('rowNav');
-    for(const button of nav.children){
-      button.removeAttribute('id');button.setAttribute('aria-controls',row.id)
-    }
-    row.append(...projects.slice(n,n+perRow));last.after(nav,row);
-    enableRow(row,nav);
-    last=row
-  }
-  enableRow(first,directions);
-  // An in-page link can point to a later row after a new paper is added.
-  for(const link of $$('.topics a[href^="#"]')){
-    const target=document.getElementById(link.hash.slice(1))?.closest('.studies article');
-    if(!target)continue;
-    link.addEventListener('click',()=>{
-      const row=target.parentElement;
-      row.scrollTo({left:target.offsetLeft-row.firstElementChild.offsetLeft,behavior:still?'instant':'smooth'})
-    })
-  }
-})();
-
 // Use one moving rule so a change always has a visible origin and destination.
 (()=>{
+  if(!$('.project-card'))return;
   for(const group of $$('[data-options]')){
     const stage=group.closest('.plates'),rule=document.createElement('span');
     rule.className='currentChoice';rule.setAttribute('aria-hidden','true');
@@ -129,6 +78,6 @@ sheet.onclick=e=>{if(!dragged)size(!poster.classList.contains('zoom'),e)};
       reveal.onfinish=reveal.oncancel=()=>running.delete(reveal)
     }
   },{threshold:.12});
-  for(const stage of $$('.studies .plates, .project-card .plates'))enter.observe(stage);
+  for(const stage of $$('.project-card .plates'))enter.observe(stage);
   window.addEventListener('appearance',()=>{if(still)for(const a of running)a.cancel()})
 })();

@@ -110,6 +110,8 @@ function syncMedium(){
   medium.querySelector('.zh').textContent=solid?'线稿':writing?'字符画':'立体';
   if(writing){
     label('#medium',solid?'Show line art':'Show ASCII landscape',solid?'显示线稿':'显示字符山景');
+  }else if(medium.closest('.folio')){
+    label('#medium',solid?'Restore line art':'Show all works in 3D',solid?'恢复线稿':'全部切换为立体渲染')
   }else{
     label('#medium',solid?'Restore line art and hover previews':'Show all works in 3D',
       solid?'恢复线稿，在作品上悬停可单独预览':'全部切换为立体渲染')

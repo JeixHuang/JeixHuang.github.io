@@ -122,10 +122,11 @@ function butterfly(x,y,sc,fold,heading,bank,flight,resting,g=canvas.getContext("
   wing(-far,true,fold-.045);wing(-far,false,fold);g.restore()
 }
 let clock=0,wingbeat=0;
-// The small agent mark shares the hero's wing textures and hinges.
+// The index and the archive's robot share the hero's wing textures and hinges.
 const mark=$('#agentMark').getContext('2d');
-let flutter=0;
+let flutter=0,landed=false;
 showDrawing(mark.canvas,dt=>{
+  if(stage&&!landed)return false;
   flutter+=dt;
   mark.clearRect(0,0,160,132);
   butterfly(80,77,.74,.38+.46*Math.cos(6.3*flutter),.04,-.24,1,0,mark,flutter*6.3);
@@ -384,18 +385,19 @@ $$('[data-do=ascii]').forEach(btn=>btn.onclick=()=>{
 window.addEventListener('appearance',()=>{if(scene.classList.contains('ascii'))sampleHand()});
 const prepare=()=>{if('requestIdleCallback' in window)requestIdleCallback(sampleHand,{timeout:1800})};
 if(hand.complete)prepare();else hand.addEventListener('load',prepare,{once:true});
-// The wing model passes from the fingertip to the agent. Only a short
+// The wing model passes from the fingertip to the index. Only a short
 // section of the path is traced, leaving all text clickable underneath.
 const passage=document.createElement('canvas');
 passage.id='passage';passage.setAttribute('aria-hidden','true');document.body.append(passage);
 passage.width=passage.height=1;
-const ctx=passage.getContext('2d'),workTitle=$('#work .sectionHead');
-let journey=null,landed=false,checking=false;
+const ctx=passage.getContext('2d'),workTitle=$('#work-heading');
+let journey=null,checking=false;
 function clearPassage(atMark=false){
   journey=null;landed=atMark;
   passage.width=passage.height=1;
   canvas.style.opacity=atMark?'0':'';
-  mark.canvas.style.opacity=''
+  mark.canvas.style.opacity=atMark?'1':'0';
+  if(atMark)wake(mark.canvas)
 }
 function travel(back){
   const a=stage.getBoundingClientRect(),b=mark.canvas.getBoundingClientRect();

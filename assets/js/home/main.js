@@ -40,7 +40,7 @@ develop=function(dt){
   return changing.size>0
 };
 let keyboard=false;
-for(const article of $$('.studies article, .project-card')){
+for(const article of $$('.project-card')){
   const plate=article.querySelector('.plates');
   if(!plate)continue;
   const layer={plate,jobs:[],value:+solid,velocity:0,goal:+solid,wait:0};
@@ -65,10 +65,10 @@ for(const article of $$('.studies article, .project-card')){
 window.addEventListener('keydown',e=>{if(e.key==='Tab')keyboard=true},true);
 window.addEventListener('pointerdown',e=>{
   keyboard=false;
-  if(e.pointerType==='touch'||!e.target.closest('.studies article, .project-card'))inspect(null)
+  if(e.pointerType==='touch'||!e.target.closest('.project-card'))inspect(null)
 },true);
 window.addEventListener('pointermove',e=>{
-  if(keyboard&&e.pointerType!=='touch'&&!e.target.closest('.studies article, .project-card')){keyboard=false;inspect(null)}
+  if(keyboard&&e.pointerType!=='touch'&&!e.target.closest('.project-card')){keyboard=false;inspect(null)}
 },{passive:true});
 window.addEventListener('blur',()=>inspect(null));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)inspect(null)});
@@ -109,16 +109,14 @@ for(const details of $$('.note details')){
 }
 
 function galleryLabels(){
-  label('#keycap','Press Shift to compare clean and shifted workspaces','按 Shift 切换工作区状态');
-  label('#grab','Replay the two-step task','重播两步任务');
-  for(const nav of $$('#work .paging')){
-    const titles=locale()?['上一个项目','下一个项目']:['Previous project','Next project'];
-    Array.from(nav.children).forEach((b,i)=>{b.title=titles[i];b.setAttribute('aria-label',titles[i])})
+  if(!$('#stage')){
+    label('#keycap','Press Shift to compare clean and shifted workspaces','按 Shift 切换工作区状态');
+    label('#grab','Replay the two-step task','重播两步任务');
+    $('#tabletop').setAttribute('aria-label',locale()?'机械臂模拟演示':'Robot use simulation');
+    $('#road').setAttribute('aria-label',locale()?'路线示意':'Route illustration');
+    label('#rewardPlane','Drag the reward or use arrow keys','拖动奖励球或按方向键移动');
+    return
   }
-  $('#tabletop').setAttribute('aria-label',locale()?'机械臂模拟演示':'Robot use simulation');
-  $('#road').setAttribute('aria-label',locale()?'路线示意':'Route illustration');
-  label('#rewardPlane','Drag the reward or use arrow keys','拖动奖励球或按方向键移动');
-  if(!$('#stage'))return;
   label('#replay','Replay flight','重播飞行');
   label('#posterClose','Close poster','关闭海报');
   label('#ascii','Switch the hand between ceramic and ASCII','在陶瓷和字符画之间切换');

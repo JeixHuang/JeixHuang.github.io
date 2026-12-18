@@ -30,6 +30,14 @@ BASELINE_DRAFT_SLUGS = (
     "mindrl-reward-interface",
     "late-may-vla-wam-world-model-reading-list-vol-1",
 )
+FOLIO_ASSETS = (
+    "/assets/css/folio.css",
+    "/assets/js/home/folio-art.js",
+    "/assets/js/home/folio-play.js",
+    "/assets/js/home/folio-extra.js",
+    "/assets/js/home/folio.js",
+)
+ARCHIVE_STUDIES = {f"/assets/js/home/{name}.js" for name in ("coast", "studio", "agent", "mindrl")}
 
 
 def _slugify(text: str) -> str:
@@ -111,6 +119,8 @@ class PageInspector(HTMLParser):
         self.h1_count: int = 0
         self.summaries: int = 0
         self.featured: List[str] = []
+        self.folio_data = ""
+        self.in_folio_data = False
         self.covers: Dict[str, List[str]] = {}
         self.active_cover = ""
         self.videos: List[Dict[str, str]] = []
@@ -137,6 +147,8 @@ class PageInspector(HTMLParser):
             self.classes.extend(attr_map["class"].split())
         if tag == "h1":
             self.h1_count += 1
+        elif tag == "script" and el_id == "folio-data" and attr_map.get("type") == "application/json":
+            self.in_folio_data = True
         elif tag == "summary":
             self.summaries += 1
         elif tag == "article" and "data-project" in attr_map:
@@ -154,7 +166,13 @@ class PageInspector(HTMLParser):
             if ref_attr in attr_map:
                 self.refs.append(attr_map[ref_attr])
 
+    def handle_data(self, data: str) -> None:
+        if self.in_folio_data:
+            self.folio_data += data
+
     def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self.in_folio_data = False
         if tag == "div":
             self.active_cover = ""
 
@@ -179,6 +197,9 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     # 1. Duplicate DOM IDs, internal links, media assets, fragment anchors, and zero /publications/
     for path, page in pages.items():
         rel = str(path.relative_to(root))
+        folio_assets = tuple(urlparse(ref).path for ref in page.refs if urlparse(ref).path in FOLIO_ASSETS)
+        if folio_assets != (FOLIO_ASSETS if rel == "index.html" else ()):
+            errors.append(f"{rel}: expected ordered folio assets on the homepage only")
         for dup_id in sorted(set(page.duplicate_ids)):
             errors.append(f"{rel}: duplicate DOM id=\"{dup_id}\"")
 
@@ -244,17 +265,32 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     if home:
         required_ids = {
             "about-me", "research", "news", "writing", "selected-projects", "work", "studies",
-            "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand",
-            "arm", "key", "landscape", "rewardPlane", "posterDialog", "road",
+            "lang", "tone", "motion", "medium", "stage", "sky", "asciiHand", "agentMark",
+            "anatomy", "replay", "ascii", "posterDialog", "posterClose", "zoomPoster", "viewPoster",
+            "work-heading", "types", "topics", "range", "turn", "works", "pages", "folio-data",
         }
+        required_ids.update(p["home"]["id"] for p in site_data["projects"] if p.get("featured"))
         missing_ids = required_ids - home.ids
         if missing_ids:
             errors.append(f"index.html: missing sections {sorted(missing_ids)}")
         featured = [p["slug"] for p in site_data["projects"] if p.get("featured")]
         if "biography" not in home.classes:
             errors.append("index.html: missing .biography")
-        if home.featured != featured or home.classes.count("plates") != len(featured):
-            errors.append(f"index.html: expected one illustration per featured project in order {featured}")
+        if home.featured != featured:
+            errors.append(f"index.html: expected fallback links for featured projects in order {featured}")
+        if home.classes.count("folio") != 1 or "demo" in home.ids or "plates" in home.classes:
+            errors.append("index.html: expected one live index without preview controls or archive plates")
+        home_assets = {urlparse(ref).path for ref in home.refs}
+        if home_assets & ARCHIVE_STUDIES or not {
+            "/assets/js/home/main.js", "/assets/js/home/gallery.js", "/assets/js/home/flight.js",
+            "/assets/js/home/anatomy.js", "/assets/js/home/luma.js",
+        } <= home_assets:
+            errors.append("index.html: missing hero or poster scripts, or loaded archive-only scripts")
+        try:
+            if json.loads(home.folio_data) != {key: site_data[key] for key in ("news", "projects")}:
+                errors.append("index.html: index references differ from data/site.json")
+        except json.JSONDecodeError as exc:
+            errors.append(f"index.html: invalid folio-data ({exc})")
         expected_panels = sum(bool(item.get("references")) for item in site_data["news"])
         if home.summaries != expected_panels or home.classes.count("references") != expected_panels:
             errors.append(f"index.html: expected {expected_panels} expandable news items")
@@ -270,6 +306,9 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     # 4. Projects invariants (dynamic count, SWE-Shift video + external links)
     projects = pages.get(root / "projects/index.html")
     if projects:
+        required_studies = {"arm", "key", "landscape", "rewardPlane", "road", "agentMark"}
+        if not required_studies <= projects.ids or not ARCHIVE_STUDIES <= {urlparse(ref).path for ref in projects.refs}:
+            errors.append("projects/index.html: missing illustration targets or scripts")
         actual_projects = projects.classes.count("project-card")
         if actual_projects != expected_projects:
             errors.append(f"projects/index.html: expected {expected_projects} .project-card entries from data/site.json, found {actual_projects}")
@@ -375,7 +414,7 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
     # 7. Strict dynamic draft & showcase boundary scan
     forbidden_drafts = discover_forbidden_draft_slugs()
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.suffix not in (".html", ".json", ".xml"):
+        if not path.is_file() or path.suffix not in (".html", ".json", ".xml", ".js"):
             continue
         text = path.read_text(encoding="utf-8")
         rel = str(path.relative_to(root))
@@ -384,6 +423,8 @@ def check_site(root: Path, allow_showcase: bool = False) -> Tuple[List[str], Dic
                 errors.append(f"{rel}: unpublished draft slug leaked ({forbidden})")
         if not allow_showcase and "html-post-showcase" in text:
             errors.append(f"{rel}: preview showcase leaked into production output")
+        if rel == "assets/js/home/folio.js" and ("previewOrder" in text or "文章增多后" in text):
+            errors.append(f"{rel}: local preview leaked into production output")
 
     # 8. Optional showcase page verification (when checking _site_preview)
     if allow_showcase:

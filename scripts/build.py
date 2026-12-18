@@ -1353,13 +1353,19 @@ def page_assets(page: str) -> str:
         styles.append("home")
         scripts.append("home/main")
         if page == "home":
+            styles.append("folio")
             scripts.extend(["home/luma", "home/anatomy"])
-        scripts.extend(["home/flight", "home/coast", "home/studio", "home/agent", "home/mindrl", "home/gallery"])
+        scripts.append("home/flight")
+        if page == "projects":
+            scripts.extend(["home/coast", "home/studio", "home/agent", "home/mindrl"])
+        scripts.append("home/gallery")
     if page != "home":
         styles.append("site")
         scripts.append("site")
     if page in ("home", "writing"):
         scripts.append("covers")
+    if page == "home":
+        scripts.extend(["home/folio-art", "home/folio-play", "home/folio-extra", "home/folio"])
 
     tags = ['<meta name="theme-color" content="#fbfaf7">']
     for font in fonts:
@@ -1372,7 +1378,7 @@ def page_assets(page: str) -> str:
         tags.append(f'<script defer src="/assets/{path}?v={file_hash(ASSETS_DIR / path)}"></script>')
     tags.append("""<noscript>
   <style>
-    .player,.settings,.plates,.paging,#medium,.tag-filters,.copy-citation-btn,.blueprint{display:none!important}
+    .player,.settings,.plates,.folio .browse,.folio .position,#medium,.tag-filters,.copy-citation-btn,.blueprint{display:none!important}
     .stage,.term:is(button){pointer-events:none}
     .studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));max-width:none}
     .studies .cap{border-top:1px solid var(--line)}
@@ -1589,18 +1595,58 @@ def render_news(items: List[Dict[str, Any]]) -> str:
 
 
 def render_study(project: Dict[str, Any]) -> str:
-    """Illustrations own their controls, the archive owns the resource URLs."""
+    """Render the featured captions and resource links before the index loads."""
     home = project["home"]
     template = HOME_DIR / (home["id"] + ".html")
     return template.read_text(encoding="utf-8").format(
         slug=esc(project["slug"]),
         work_id=esc(home["id"]),
-        plate=partial(f"plates/{home['id']}"),
         links={link["label_en"].lower(): esc(link["url"]) for link in project["links"]},
         video=esc(project.get("video_url")),
         summary_en=esc(home["en"]),
         summary_zh=esc(home["zh"]),
     )
+
+
+def render_folio_data(data: Dict[str, Any]) -> str:
+    """Fail the build if a curated illustration loses its source in site.json."""
+    projects = {project["slug"]: project for project in data["projects"]}
+    required_links = {
+        "swe-shift": {"Code", "Results"},
+        "mindrl": {"Poster"},
+        "mind-omni": {"DIAL"},
+        "awesome-robot-use-agent": {"Website"},
+        "lumina-mgpt-2-0": set(),
+        "awesome-vision-to-music": set(),
+        "aisafetylab": set(),
+    }
+    for slug, labels in required_links.items():
+        item = projects.get(slug, {})
+        if not item.get("primary_url") or not item.get("title"):
+            raise ValueError(f"Folio: missing project, title or primary URL for {slug}")
+        missing = labels - {link["label_en"] for link in item["links"] if link.get("url")}
+        if missing:
+            raise ValueError(f"Folio: {slug} needs links for {sorted(missing)}")
+    if not projects["swe-shift"].get("video_url"):
+        raise ValueError("Folio: missing SWE-Shift video URL")
+
+    news = data["news"]
+    refs = [ref for item in news for ref in item.get("references", []) if ref.get("url")]
+    for name in ("TIDE", "BlackDAN", "Medical MLLM Is Vulnerable"):
+        if not any(ref["title"].startswith(name + ":") for ref in refs):
+            raise ValueError(f"Folio: missing News paper reference for {name}")
+    dial = next(link["url"] for link in projects["mind-omni"]["links"] if link["label_en"] == "DIAL")
+    papers = {projects["swe-shift"]["primary_url"], projects["mindrl"]["primary_url"], dial}
+    missing_papers = papers - {ref["url"] for ref in refs if ref.get("title")}
+    if missing_papers:
+        raise ValueError(f"Folio: missing News paper titles for {sorted(missing_papers)}")
+    if not any(item.get("url", "").endswith("/why-the-blog/") for item in news):
+        raise ValueError("Folio: missing News link to Why the blog")
+
+    # Escape '<' so a caption cannot close the JSON script element.
+    return json.dumps(
+        {"news": news, "projects": data["projects"]}, ensure_ascii=False, separators=(",", ":"),
+    ).replace("<", "\\u003c")
 
 
 def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
@@ -1626,6 +1672,7 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
             f'{ICONS[key]}<span>{label}</span></a>'
         )
 
+    folio_data = render_folio_data(data)
     works = [render_study(project) for project in data["projects"] if project.get("featured")]
     latest = posts[0] if posts else {}
     name = esc(profile["name"])
@@ -1643,6 +1690,7 @@ def render_homepage(data: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
         topics_zh=data["research"]["html_zh"],
         socials="\n".join(socials),
         works="\n".join(works),
+        folio_data=folio_data,
         medium=partial("medium"),
         post_url=esc(latest.get("permalink", "/blog/")),
         post_art=render_post_art(latest) if latest else "",

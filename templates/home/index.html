@@ -36,20 +36,41 @@
   </div>
 </div>
 </section>
-<section class="wrap" id="work" aria-labelledby="projects-heading">
-  <div class="sectionHead" id="selected-projects">
-    <h2 id="projects-heading"><span class="en">Selected <i>work</i></span><span class="zh">精选研究</span></h2>
-    <div class="paging">
-      <button type="button" aria-controls="studies" id="prevCard"><svg class="icon"><use href="#forward"/></svg></button>
-      <button type="button" aria-controls="studies" id="nextCard"><svg class="icon"><use href="#forward"/></svg></button>
+<section class="wrap folio" id="work" aria-labelledby="work-heading">
+  <div class="guide" id="selected-projects">
+    <div class="index-tools" id="projects-heading">
+      <h2 id="work-heading">
+        <svg class="leaves" viewBox="0 0 41 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M20 29Q13 25 2 26V9Q12 8 20 14Q28 8 39 9V26Q27 25 20 29Z"/>
+          <path d="M20 29V14M2 22Q12 21 20 29Q28 21 39 22"/>
+          <path fill="var(--paper)" d="M20 29Q16 21 6 18V4Q14 6 20 14Q26 6 35 4V18Q25 21 20 29Z"/>
+          <path d="M20 29V14M20 29Q19 20 13 14V2Q18 7 20 14Q22 7 27 2V14Q21 20 20 29Z" fill="var(--paper)"/>
+          <path d="M20 29V14"/>
+        </svg>
+        <canvas id="agentMark" aria-hidden="true" width="160" height="132"></canvas>
+        <span class="en">Index</span><span class="zh">图录</span>
+      </h2>
+      {medium}
     </div>
-    {medium}
+    <div class="browse">
+      <nav id="types" aria-label="Filter by type"></nav>
+      <label class="folio-topics"><select aria-label="Filter by topic" id="topics"></select></label>
+    </div>
+    <div class="position">
+      <span id="range" role="status" aria-atomic="true"></span>
+      <nav id="turn" aria-label="Turn page"></nav>
+    </div>
+  </div>
+  <section id="works" tabindex="-1" aria-label="Works">
+    <div id="studies" class="studies">
+{works}
+    </div>
+  </section>
+  <div class="folio-footer">
+    <nav id="pages" aria-label="Pages"></nav>
     <a class="more" href="/projects/"><span class="en">All projects</span><span class="zh">所有项目</span> <svg class="icon"><use href="#out"/></svg></a>
   </div>
-  <!-- Each group of four studies gets an independent mobile scroller. -->
-  <div id="studies" class="studies">
-{works}
-  </div>
+  <script id="folio-data" type="application/json">{folio_data}</script>
 </section>
 <div class="wrap below">
   <section id="writing" aria-labelledby="writing-heading">
