@@ -1,0 +1,316 @@
+/* The home page supplies typefaces, layout width, color and motion preferences.
+   Keep the catalogue self-contained so the same classes can coexist elsewhere. */
+#work.folio {
+  --rule:var(--line); --secondary:var(--copy); --folio-orange:var(--warm);
+  font-size:15px; line-height:1.56; letter-spacing:-.004em;
+  /* Leave room for the page footer and keep short filters at the same scroll position. */
+  min-height:calc(100dvh - 210px)
+}
+@media(max-width:760px) {#work.folio {min-height:calc(100dvh - 168px)}}
+#work.folio [hidden] {display:none!important}
+#work.folio #agentMark {
+  position:absolute;left:0;bottom:calc(100% + 17px);width:.83em;height:auto;
+  opacity:0;pointer-events:none
+}
+#work.folio .folio-footer {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+  margin-top:18px
+}
+#work.folio #pages {grid-column:2}
+#work.folio .folio-footer .more {grid-column:3;justify-self:end;font-size:13px}
+
+#work.folio a:hover, #work.folio button:hover, #work.folio select:hover {color:var(--blue)}
+#work.folio :focus-visible {outline:2px solid var(--blue); outline-offset:3px}
+#work.folio svg {max-width:100%}
+#work.folio nav, #work.folio .browse, #work.folio .position, #work.folio .links, #work.folio .meta {display:flex; align-items:center}
+
+#work.folio .guide, #work.folio .work-row {display:grid; grid-template-columns:var(--columns); column-gap:var(--gutter); align-items:center}
+#work.folio .guide {
+  position:sticky; top:0; z-index:2; column-gap:0; padding:14px 0; margin-top:-14px;
+  border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:background .42s
+}
+#work.folio .work-row, #work.folio .work-row :is(a,button,select) {scroll-margin-top:var(--guide-height,0px)}
+@media(max-height:480px) {
+  #work.folio .guide {position:relative; padding-top:0; margin-top:0}
+  #work.folio #agentMark {bottom:calc(100% + 2px)}
+}
+#work.folio #work-heading {display:flex;position:relative; align-items:center; gap:.34em; font:600 clamp(24px,2.2vw,30px)/1.1 var(--sans); letter-spacing:-.026em; transform:none}
+#work.folio .leaves {width:.92em; color:var(--blue); transform:translateY(-.04em)}
+#work.folio .browse {gap:clamp(20px,2.1vw,30px); font-size:14px}
+#work.folio #types {gap:clamp(15px,1.7vw,24px); color:var(--quiet); font-weight:500}
+#work.folio #types a, #work.folio #pages a {position:relative; padding-block:9px}
+#work.folio [aria-current] {color:var(--blue)}
+#work.folio #types a::after, #work.folio #pages a[aria-current]::after {
+  content:""; position:absolute; inset:auto 0 3px; height:1.5px; background:currentColor; transform:scaleX(0); transition:transform .25s;
+}
+#work.folio #types a:hover::after, #work.folio #types [aria-current]::after, #work.folio #pages a[aria-current]::after {transform:scaleX(1)}
+#work.folio .folio-topics {position:relative; color:var(--secondary); white-space:nowrap; max-width:100%}
+@supports not (field-sizing:content) {
+  #work.folio .folio-topics {display:inline-grid}
+  #work.folio .folio-topics::before {content:attr(data-label); visibility:hidden; padding-right:21px; grid-area:1 / 1}
+  #work.folio .folio-topics select {grid-area:1 / 1; width:100%; min-width:0}
+}
+#work.folio .folio-topics::after {content:""; position:absolute; right:3px; top:39%; width:6px; height:6px; pointer-events:none; transform:rotate(45deg); border:solid currentColor; border-width:0 1.25px 1.25px 0}
+#work.folio .folio-topics select {-webkit-appearance:none; appearance:none; field-sizing:content; padding:9px 21px 9px 0; max-width:100%}
+#work.folio .folio-topics select::picker-icon {display:none}
+#work.folio .folio-topics:has(:checked[value]:not([value=""])) {color:var(--blue)}
+#work.folio .position, #work.folio #pages {font-variant-numeric:tabular-nums}
+#work.folio .position {gap:13px; font-size:13px; color:var(--quiet); justify-self:end}
+#work.folio #range {white-space:nowrap}
+#work.folio #range b {font-weight:480; color:var(--ink)}
+#work.folio #turn a, #work.folio #turn span {display:grid; place-items:center; width:31px; height:39px}
+#work.folio #turn a {color:var(--ink)}
+#work.folio #turn a:hover {color:var(--blue)}
+#work.folio [aria-disabled=true] {opacity:.37}
+#work.folio .arrow {width:18px; height:16px; stroke:currentColor; stroke-width:1.35; fill:none; stroke-linecap:round; stroke-linejoin:round}
+#work.folio .prev .arrow {transform:rotate(180deg)}
+
+#work.folio #works {outline:0}
+#work.folio .empty {padding-block:36px; color:var(--quiet); text-align:center}
+#work.folio .work-row {position:relative; min-height:var(--height); border-bottom:1px solid var(--rule)}
+#work.folio .work-row::after {
+  content:""; position:absolute; bottom:-1px; left:0; height:1px; width:var(--plate); pointer-events:none;
+  background:linear-gradient(90deg,var(--blue),transparent); opacity:.7;
+  transform:scaleX(0); transform-origin:left; transition:transform .45s var(--ease)
+}
+#work.folio .work-row:has(:focus-visible)::after {transform:scaleX(.8)}
+#work.folio h3 a:focus-visible {color:var(--blue)}
+@media (hover:hover) {
+  #work.folio .work-row:hover::after {transform:scaleX(.8)}
+}
+#work.folio .work-art {
+  width:100%; aspect-ratio:16/9; display:block; position:relative; color:var(--blue);
+  padding:0;
+  overflow:visible
+}
+#work.folio .post-cover {position:relative}
+#work.folio .post-cover img {position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
+#work.folio .post-cover .leaves {width:36%; transform:none}
+
+#work.folio .meta {gap:2px 20px; overflow:hidden; flex-wrap:wrap; color:var(--quiet); font:400 12px/1.4 var(--mono); letter-spacing:-.01em}
+#work.folio .topic {font-family:var(--sans); font-size:12.5px; font-weight:600; color:var(--blue); padding:4px 0; margin:-4px 0; letter-spacing:0}
+#work.folio .topic:focus-visible {outline:none;text-decoration:underline;text-underline-offset:3px}
+#work.folio .topic:hover, #work.folio .topic[aria-current] {text-decoration:underline; text-underline-offset:3px}
+#work.folio .meta>span {position:relative}
+#work.folio .meta>span::before {content:'·'; position:absolute; left:-12px; color:var(--quiet)}
+
+#work.folio .work-row h3 {font:600 clamp(19px,1.58vw,22px)/1.28 var(--sans); margin:8px 0 5px; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere}
+#work.folio .work-row h3.formal {font-size:clamp(18px,1.46vw,21px); line-height:1.3; letter-spacing:-.018em}
+#work.folio .work-row p {font-size:clamp(14.5px,1.08vw,15.5px); color:var(--secondary); line-height:1.58; text-wrap:pretty; max-width:60ch}
+#work.folio .links {gap:0 20px; flex-wrap:wrap; margin:8px 0 -4px; color:var(--ink); font-weight:500; font-size:13.5px}
+#work.folio .links a {display:flex; align-items:center; gap:5px; padding:4px 0; white-space:nowrap}
+#work.folio .links svg {width:10px; height:10px; stroke:var(--blue); stroke-width:1.25; fill:none; transition:transform .22s}
+#work.folio .links a:hover svg {transform:translate(1px,-1px)}
+#work.folio .links span {color:var(--quiet); font-weight:420}
+#work.folio #pages {justify-content:center; font-size:14px; gap:12px; font-weight:465}
+#work.folio #pages .edge {display:flex; gap:9px; align-items:center; font-size:13px}
+#work.folio #pages .edge:first-child {margin-right:12px}
+#work.folio #pages .edge:last-child {margin-left:12px}
+#work.folio #pages .number {min-width:27px; text-align:center}
+#work.folio #pages a[aria-current]::after {inset-inline:6px}
+
+@media(max-height:760px) and (min-width:901px) {
+  #work.folio .guide {padding-bottom:8px}
+  #work.folio .work-row h3 {font-size:20px; margin-top:6px}
+  #work.folio .links {margin-top:6px}
+  #work.folio .folio-footer {margin-top:10px}
+}
+@media(max-width:1060px) {
+  #work.folio .browse {font-size:13.5px; gap:19px}
+  #work.folio .position {gap:7px}
+  #work.folio #types {gap:17px}
+}
+@media(max-width:930px) {
+  #work.folio .guide {grid-template-columns:minmax(0,1fr) auto; row-gap:8px; padding-bottom:6px}
+  #work.folio #work-heading {font-size:26px}
+  #work.folio .browse {grid-area:2/1/3/3; margin:0; justify-content:space-between; font-size:14px}
+  #work.folio #types {gap:24px}
+  #work.folio .position {gap:16px}
+  #work.folio #turn a, #work.folio #turn span {width:36px}
+}
+@media(max-width:600px) {
+  #work.folio .guide {row-gap:3px}
+  #work.folio #work-heading {font-size:24px}
+  #work.folio .position {gap:7px; font-size:12px}
+  #work.folio #turn a, #work.folio #turn span {width:32px}
+  #work.folio .browse {font-size:12.5px; gap:6px}
+  #work.folio #types {gap:clamp(11px,3.3vw,21px)}
+  #work.folio .folio-topics select {padding-right:16px}
+
+  #work.folio .meta {font-size:11px; gap:1px 14px}
+  #work.folio .meta>span::before {left:-8px}
+  #work.folio .work-row h3 {font-size:18px; margin:7px 0 4px; line-height:1.25}
+  #work.folio .work-row h3.formal {font-size:clamp(16.5px,4.6vw,18.5px); line-height:1.28; text-wrap:pretty}
+  #work.folio .work-row p {font-size:13.5px; line-height:1.52}
+  #work.folio .links {margin-top:4px; font-size:12px; gap:0 14px}
+  #work.folio .links a {gap:3px; padding:5px 0}
+  #work.folio .links svg {width:9px}
+  #work.folio #pages {gap:6px}
+  #work.folio #pages .edge {gap:5px}
+}
+@media(max-width:480px) {
+  #work.folio .browse:has(select :checked:not([value=""])) {flex-wrap:wrap; gap:0 12px}
+  #work.folio .browse:has(select :checked:not([value=""])) .folio-topics {width:100%}
+  #work.folio .browse:has(select :checked:not([value=""])) select {width:100%}
+}
+@media(max-width:380px) {
+  #work.folio #types {gap:10px}
+  #work.folio .browse {font-size:12px}
+  #work.folio #work-heading {font-size:27px}
+  #work.folio #pages .edge {font-size:0; gap:0; padding:10px}
+}
+@media(max-width:348px) {
+  #work.folio .browse {flex-wrap:wrap; gap:0 12px}
+  #work.folio .folio-topics, #work.folio .folio-topics select {width:100%}
+  #work.folio #types {justify-content:space-between; width:100%}
+}
+
+#work.folio .marked::before {content:""; position:absolute; left:-2vw; top:35%; height:30%; width:2px; background:var(--blue)}
+
+#work.folio .index-tools, #work.folio .index-tools button {display:flex;align-items:center}
+#work.folio .index-tools {gap:clamp(10px,1.5vw,22px);white-space:nowrap;color:var(--quiet)}
+#work.folio .index-tools #work-heading {color:var(--ink)}
+#work.folio .index-tools button {justify-content:center;min-height:36px;gap:6px;font-size:13px;font-weight:490}
+#work.folio .index-tools svg:not(.leaves) {width:17px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+#work.folio #medium {order:0;min-width:0;color:inherit}
+#work.folio #medium::after {display:none}
+#work.folio #medium:hover, #work.folio #medium[aria-pressed=true] {color:var(--blue)}
+#work.folio #medium[aria-pressed=true] svg {fill:color-mix(in srgb,var(--blue) 17%,var(--paper))}
+@media(max-width:1120px) {
+  #work.folio .index-tools {gap:12px}
+  #work.folio .index-tools button {font-size:12px;gap:4px}
+}
+@media(max-width:930px) {
+  #work.folio .index-tools {gap:20px}
+  #work.folio .index-tools button {font-size:13px}
+}
+@media(max-width:600px) {
+  #work.folio .index-tools {gap:13px}
+  #work.folio .index-tools button {font-size:12px}
+}
+@media(min-width:381px) and (max-width:575px) {
+  #work.folio #medium {width:auto}
+  #work.folio:lang(en) #medium .en, #work.folio:lang(zh) #medium .zh {display:inline!important}
+}
+@media(max-width:380px) {
+  #work.folio .index-tools {gap:10px}
+  #work.folio #medium {min-width:36px}
+}
+
+#work.folio:lang(zh) #work-heading {
+  font-style:normal;font-size:clamp(22px,2vw,27px);font-weight:600;letter-spacing:0
+}
+#work.folio:lang(zh) .work-row p {line-height:1.68;line-break:strict;letter-spacing:.005em}
+#work.folio :is(.browse,#types,.folio-topics) {min-width:0}
+#work.folio #types {white-space:nowrap;flex-shrink:0}
+@media(max-width:600px) {
+  #work.folio .folio-footer {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+  #work.folio .folio-footer .more {justify-content:center;width:100%;font-size:12.5px}
+}
+
+/* The film and the text share one baseline grid, even when controls appear. */
+#work.folio {
+  --plate:43%;
+  --gutter:4%;
+  --columns:var(--plate) minmax(0,1fr);
+  --height:178px;
+}
+#work.folio .work-row {padding-block:28px 35px}
+#work.folio .work-row > div {min-width:0}
+#work.folio .work-art {user-select:none;-webkit-user-select:none;align-self:center;margin-bottom:10px}
+@media(min-width:931px) {
+  #work.folio .guide {grid-template-columns:minmax(max-content,calc(var(--plate) + var(--gutter))) minmax(max-content,1fr) auto}
+  #work.folio .browse {padding-right:15px}
+}
+@media(max-width:930px) {
+  #work.folio .meta {column-gap:14px}
+  #work.folio .meta>span::before {left:-8px}
+  #work.folio .links {column-gap:14px}
+}
+@media(max-width:760px) {
+  #work.folio .work-row {grid-template-columns:minmax(0,1fr);row-gap:34px;padding-block:24px 22px}
+  #work.folio .work-row::after {width:100%}
+  #work.folio .work-art {margin-bottom:8px}
+}
+@media(max-width:402px) {
+  #work.folio .meta {font-size:10.75px;column-gap:10px}
+  #work.folio .meta>span::before {left:-6px}
+  #work.folio .links {column-gap:9px}
+}
+
+/* The empty slot maintains scroll position while its canvas is in the dialog. */
+#work.folio .paper-film {
+  position:relative;display:block;width:100%;aspect-ratio:16/9;
+  user-select:none;-webkit-user-select:none;container-type:inline-size
+}
+#work.folio .paper-film canvas {display:block;width:100%;height:100%;position:absolute;inset:0}
+#work.folio .paper-film canvas.film-orbit {cursor:grab;touch-action:pan-y pinch-zoom}
+#work.folio .paper-film canvas.film-orbit:active {cursor:grabbing}
+#work.folio .film-controls {
+  position:absolute;top:100%;inset-inline:2%;padding-top:10px;display:flex;
+  align-items:center;color:var(--quiet);font:500 12px/1.2 var(--sans);
+  opacity:0;pointer-events:none;transition:opacity .23s ease
+}
+#work.folio .is-revealed .film-controls,
+#work.folio .paper-film:has(:focus-visible) .film-controls,
+#work.folio .film-screen .film-controls {opacity:1;pointer-events:auto}
+#work.folio .film-controls button {
+  min-width:30px;height:32px;display:grid;place-items:center;touch-action:manipulation
+}
+#work.folio .film-controls :is(button,select):hover,
+#work.folio .film-controls [aria-pressed=true] {color:var(--blue)}
+#work.folio .film-controls svg {
+  width:16px;height:16px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+#work.folio .film-controls input {
+  position:absolute;top:-7px;inset-inline:0;width:100%;min-width:0;height:22px;margin:0;
+  cursor:pointer;appearance:none;-webkit-appearance:none;accent-color:var(--blue);
+  background:linear-gradient(to right,var(--quiet) var(--progress),var(--line) var(--progress)) center/100% 1.5px no-repeat
+}
+#work.folio .film-controls input::-webkit-slider-thumb {
+  width:8px;height:8px;border-radius:50%;appearance:none;-webkit-appearance:none;background:var(--ink)
+}
+#work.folio .film-controls input::-moz-range-thumb {width:8px;height:8px;border:0;border-radius:50%;background:var(--ink)}
+#work.folio .film-controls input:is(:hover,:focus-visible) {background-image:linear-gradient(to right,var(--blue) var(--progress),var(--line) var(--progress))}
+#work.folio .film-options {display:flex;align-items:center;justify-content:center;flex:1;min-width:0}
+#work.folio .film-options button {padding-inline:clamp(4px,2.5cqw,16px);white-space:nowrap}
+#work.folio .film-options:has(select)::after {
+  content:"";width:5px;height:5px;margin:-3px 6px 0 -12px;transform:rotate(45deg);
+  border:solid currentColor;border-width:0 1px 1px 0;pointer-events:none
+}
+#work.folio .film-options select {height:32px;max-width:85%;padding:0 20px 0 5px;text-align:center;text-align-last:center}
+#work.folio .film-readout {display:none}
+@container(max-width:340px) {
+  #work.folio .film-options button {padding-inline:4px;font-size:11.5px}
+}
+@media(any-pointer:coarse) {
+  #work.folio .film-controls button {min-width:33px;height:35px}
+  #work.folio .film-options select {height:35px}
+  #work.folio .work-row {padding-bottom:40px}
+  #work.folio .paper-film::after {
+    position:absolute;content:"";left:calc(50% - 22px);top:100%;width:44px;height:36px;
+    --dot:radial-gradient(circle,currentColor 1.3px,transparent 1.7px);
+    color:var(--quiet);cursor:pointer;touch-action:manipulation;
+    background:var(--dot) left 10px center / 10px 10px no-repeat,
+      var(--dot) center / 10px 10px no-repeat,var(--dot) right 10px center / 10px 10px no-repeat
+  }
+  #work.folio :is(.is-revealed,.film-screen) .paper-film::after,
+  #work.folio .paper-film:has(:focus-visible)::after {display:none}
+}
+html:has(.film-screen[open]) {overflow:hidden}
+#work.folio .film-screen {
+  position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;
+  margin:0;border:0;padding:0 0 64px;overflow:hidden;background:var(--paper);color:var(--ink)
+}
+#work.folio .film-screen[open] {display:grid;place-items:center}
+#work.folio .film-screen .paper-film {width:min(95vw,calc((100dvh - 108px) * 16 / 9),1680px)}
+#work.folio .film-screen .film-controls {font-size:14px}
+#work.folio .film-screen .film-controls button {min-width:36px;height:40px}
+#work.folio .film-screen .film-controls svg {width:19px;height:19px}
+#work.folio .film-screen canvas.film-orbit {touch-action:pinch-zoom}
+#work.folio .film-screen .film-readout:not(:empty) {
+  position:absolute;top:calc(100% + 49px);display:block;width:100%;text-align:center;
+  font:500 13px/1.35 var(--sans);color:var(--quiet)
+}

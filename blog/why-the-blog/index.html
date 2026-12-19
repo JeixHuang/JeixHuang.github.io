@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en-US" data-locale="en" data-theme="light" data-motion="active">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Why the blog · Victor Shea-Jay Huang</title>
+    <meta name="description" content="A place for open questions, experiments, and the details that never make it into a paper.">
+    <meta name="keywords" content="xijie huang, Xijie Huang, Victor Shea-Jay Huang, Victor Shea Jay Huang, Victor Ché-Jay Huang, Victor Ché Jay Huang, Ché-Jay Huang, Victor Huang, Huang Xijie, Victor Shea Huang, Victor Ché Huang">
+    <meta name="color-scheme" content="light dark">
+    <style>
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease; }
+      html[data-motion="reduced"]::view-transition-old(root), html[data-motion="reduced"]::view-transition-new(root) { animation: none; }
+    </style>
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Why the blog · Victor Shea-Jay Huang">
+    <meta property="og:url" content="https://jeixhuang.github.io/blog/why-the-blog/">
+    <meta property="og:site_name" content="Victor Shea-Jay Huang">
+    <meta property="og:description" content="A place for open questions, experiments, and the details that never make it into a paper.">
+    <meta property="og:image" content="https://jeixhuang.github.io/blog/why-the-blog/book.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Why the blog · Victor Shea-Jay Huang">
+    <meta name="twitter:description" content="A place for open questions, experiments, and the details that never make it into a paper.">
+    <meta name="twitter:image" content="https://jeixhuang.github.io/blog/why-the-blog/book.png">
+    <link rel="canonical" href="https://jeixhuang.github.io/blog/why-the-blog/">
+    <link rel="alternate" type="application/rss+xml" title="Victor Shea-Jay Huang · Blog RSS" href="/blog/rss.xml">
+    <link rel="icon" href="/assets/img/avatar3.jpg" type="image/jpeg">
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = "light";
+        var locale = "en";
+        var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var motion = prefersReduced ? "reduced" : "active";
+        try {
+          var savedTheme = localStorage.getItem("jeix-theme-choice");
+          if (savedTheme === "dark" || savedTheme === "light") theme = savedTheme;
+          var savedLocale = localStorage.getItem("jeix-locale");
+          if (savedLocale === "zh" || savedLocale === "en") locale = savedLocale;
+          var savedMotion = localStorage.getItem("jeix-motion");
+          if (savedMotion === "off") motion = "reduced";
+          if (savedMotion === "on") motion = "active";
+          root.classList.toggle("solid", sessionStorage.getItem("jeix-medium") === "solid");
+        } catch (e) {}
+        root.dataset.theme = theme;
+        root.dataset.locale = locale;
+        root.dataset.motion = motion;
+        root.lang = locale === "zh" ? "zh-CN" : "en-US";
+        root.style.colorScheme = theme;
+        root.dataset.tone = theme === "dark" ? "ink" : "paper";
+        root.toggleAttribute("data-still", motion === "reduced");
+      })();
+    </script>
+    <meta name="theme-color" content="#ffffff">
+    <link rel="preload" href="/assets/fonts/hanken-grotesk-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/hanken-grotesk-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/jetbrains-mono-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/caveat-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/shared.css?v=bc9fe84b">
+    <link rel="stylesheet" href="/assets/css/site.css?v=44567f93">
+    <script defer src="/assets/js/shared.js?v=d69e8b9d"></script>
+    <script defer src="/assets/js/site.js?v=f5161af4"></script>
+    <script defer src="/assets/js/covers.js?v=1084cc14"></script>
+    <noscript>
+  <style>
+    .player,.settings,.plates,.folio .browse,.folio .position,#medium,.tag-filters,.copy-citation-btn,.blueprint{display:none!important}
+    .stage,.term:is(button){pointer-events:none}
+    .studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));max-width:none}
+    .studies .cap{border-top:1px solid var(--line)}
+    .sectionHead .more{margin-left:auto}
+  </style>
+</noscript>
+  </head>
+<body id="top" class="interior is-article">
+<a class="skip-link" href="#content"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="out" viewBox="0 0 18 18"><path d="M3 15 15 3M4 3h11v11"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M4.2 10a8.1 8.1 0 1 1 .8 6M4 4v6h6"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="M6 7 1 12l5 5M18 7l5 5-5 5M14 4l-4 16"/></symbol>
+</defs></svg>
+<header class="mast wrap">
+<a class="brand" href="/" aria-label="Victor Shea-Jay Huang">
+  <img src="/assets/img/victor.webp" alt="Victor's portrait" width="43" height="43">
+  <svg viewBox="0 0 119 58" class="sign" aria-hidden="true">
+    <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2.05" transform="rotate(-6,60,30)">
+      <path pathLength="1" d="M4 23C13 2 18 3 18 16C18 30 12 49 15 48C17 47 37 9 50 5C57 3 45 17 39 19"/>
+      <path pathLength="1" d="M37 25C30 35 29 42 34 39C39 36 44 27 45 28C50 23 49 31 53 27C45 18 33 46 46 39Q53 36 63 22L75 7C67 13 49 44 60 39Q66 36 71 30C74 26 67 36 69 39C72 43 82 31 76 28Q73 28 75 32Q78 37 89 27L84 39C100 14 92 35 113 23"/>
+      <path pathLength="1" stroke-width="1.9" d="M40 22Q61 16 99 16M41 14l2-2M24 50Q58 41 104 42"/>
+    </g>
+  </svg>
+</a>
+<nav class="navigation" aria-label="Navigation">
+  <a href="/#work"><span class="en">Index</span><span class="zh">图录</span></a>
+  <a href="/blog/" aria-current="page"><span class="en">Blog</span><span class="zh">博客</span></a>
+  <div class="settings">
+    <button id="lang" type="button" aria-label="切换为中文"><span class="en">中</span><span class="zh">EN</span></button>
+    <button id="tone" type="button" aria-pressed="false" aria-label="Dark mode"><svg class="icon tone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" stroke="none" fill="currentColor"/></svg></button>
+    <button id="motion" aria-pressed="false" aria-label="Pause motion"><svg class="icon" viewBox="0 0 24 24"><path class="stop" stroke-width="3" d="M8 5v14M16 5v14"/><path class="play" d="M6 4v16l13-8z" fill="currentColor"/></svg></button>
+  </div>
+</nav>
+</header>
+  <div class="read-progress" aria-hidden="true"><span class="read-progress-bar"></span></div>
+  <main class="wrap article-shell" id="content">
+    <article class="article-main">
+      
+      <header class="article-header" id="overview">
+        <div class="reading-tools">
+          <a class="more" href="/blog/"><svg class="icon" aria-hidden="true"><use href="#forward"/></svg><span class="en">All writing</span><span class="zh">全部文章</span></a>
+          <button type="button" class="print-mode" id="medium" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#code"/></svg><span class="en">ASCII</span><span class="zh">字符画</span></button>
+        </div>
+        <h1>Why the blog</h1>
+        <div class="entry-meta"><a href="/">Victor Shea-Jay Huang</a><span aria-hidden="true">·</span><time datetime="2026-01-29"><span class="en">Jan 29, 2026</span><span class="zh">2026 年 1 月 29 日</span></time><span aria-hidden="true">·</span><span><span class="en">1 min read</span><span class="zh">约 1 分钟</span></span></div>
+        
+        <div class="print" data-post="why-the-blog" data-art="book" style="view-transition-name:print-77793ed9e24d" role="img" aria-label="A flock of birds crosses a vermilion sun above mountains that rise from an open book."><img src="/blog/why-the-blog/book.png" alt="" width="1080" height="500" loading="lazy"><canvas width="1080" height="500" data-title="Why the blog"></canvas></div>
+      </header>
+      <div class="article-body" lang="en">
+<p>I write this blog to explore research questions and technical ideas that I find interesting and worth taking seriously, and to contribute back to the open-source community.</p>
+
+<p>It is a place for notes that are useful before they become polished papers: research questions, implementation details, reading traces, open-source experiments, and opinions that become clearer through writing.</p>
+
+      </div>
+      <section class="post-citation" id="citation" aria-labelledby="citation-heading">
+          <div class="citation-head">
+            <h2 id="citation-heading"><span class="en">Cite this post</span><span class="zh">引用本文</span></h2>
+            <button type="button" class="copy-citation-btn" data-copy-citation="post-bibtex"><span class="en">Copy BibTeX</span><span class="zh">复制 BibTeX</span></button>
+          </div>
+          <p class="citation-line">Victor Shea-Jay Huang. “Why the blog.” 2026.</p>
+          <details>
+            <summary>BibTeX <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+            <pre><code id="post-bibtex">@misc{huang2026whytheblog,
+  author = {Victor Shea-Jay Huang},
+  title = {Why the blog},
+  year = {2026},
+  month = {01},
+  url = {https://jeixhuang.github.io/blog/why-the-blog/}
+}</code></pre>
+          </details>
+          <p class="copy-status" role="status" aria-live="polite"></p>
+        </section>
+    </article>
+    
+  </main>
+<footer class="wrap"><a class="mail" href="mailto:jeix782@gmail.com">jeix782@gmail.com <svg class="icon"><use href="#out"/></svg></a><a class="more" href="#top"><span class="en">Back to top</span><span class="zh">回到顶部</span><svg class="icon"><use href="#up"/></svg></a></footer>
+</body>
+</html>

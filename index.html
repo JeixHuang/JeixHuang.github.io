@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en-US" data-locale="en" data-theme="light" data-motion="active">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Victor Shea-Jay Huang · MMLab, CUHK</title>
+    <meta name="description" content="Victor Shea-Jay Huang is a PhD student at MMLab, The Chinese University of Hong Kong. Research on AI agents and Physical AI.">
+    <meta name="keywords" content="xijie huang, Xijie Huang, Victor Shea-Jay Huang, Victor Shea Jay Huang, Victor Ché-Jay Huang, Victor Ché Jay Huang, Ché-Jay Huang, Victor Huang, Huang Xijie, Victor Shea Huang, Victor Ché Huang">
+    <meta name="color-scheme" content="light dark">
+    <style>
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease; }
+      html[data-motion="reduced"]::view-transition-old(root), html[data-motion="reduced"]::view-transition-new(root) { animation: none; }
+    </style>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Victor Shea-Jay Huang · MMLab, CUHK">
+    <meta property="og:url" content="https://jeixhuang.github.io/">
+    <meta property="og:site_name" content="Victor Shea-Jay Huang">
+    <meta property="og:description" content="Victor Shea-Jay Huang is a PhD student at MMLab, The Chinese University of Hong Kong. Research on AI agents and Physical AI.">
+    <meta property="og:image" content="https://jeixhuang.github.io/assets/img/avatar-aug-2026.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Victor Shea-Jay Huang · MMLab, CUHK">
+    <meta name="twitter:description" content="Victor Shea-Jay Huang is a PhD student at MMLab, The Chinese University of Hong Kong. Research on AI agents and Physical AI.">
+    <meta name="twitter:image" content="https://jeixhuang.github.io/assets/img/avatar-aug-2026.jpg">
+    <link rel="canonical" href="https://jeixhuang.github.io/">
+    <link rel="alternate" type="application/rss+xml" title="Victor Shea-Jay Huang · Blog RSS" href="/blog/rss.xml">
+    <link rel="icon" href="/assets/img/avatar3.jpg" type="image/jpeg">
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = "light";
+        var locale = "en";
+        var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var motion = prefersReduced ? "reduced" : "active";
+        try {
+          var savedTheme = localStorage.getItem("jeix-theme-choice");
+          if (savedTheme === "dark" || savedTheme === "light") theme = savedTheme;
+          var savedLocale = localStorage.getItem("jeix-locale");
+          if (savedLocale === "zh" || savedLocale === "en") locale = savedLocale;
+          var savedMotion = localStorage.getItem("jeix-motion");
+          if (savedMotion === "off") motion = "reduced";
+          if (savedMotion === "on") motion = "active";
+          root.classList.toggle("solid", sessionStorage.getItem("jeix-medium") === "solid");
+        } catch (e) {}
+        root.dataset.theme = theme;
+        root.dataset.locale = locale;
+        root.dataset.motion = motion;
+        root.lang = locale === "zh" ? "zh-CN" : "en-US";
+        root.style.colorScheme = theme;
+        root.dataset.tone = theme === "dark" ? "ink" : "paper";
+        root.toggleAttribute("data-still", motion === "reduced");
+      })();
+    </script>
+    <meta name="theme-color" content="#ffffff">
+    <link rel="preload" href="/assets/fonts/hanken-grotesk-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/hanken-grotesk-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/jetbrains-mono-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/caveat-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/shared.css?v=bc9fe84b">
+    <link rel="stylesheet" href="/assets/css/home.css?v=e95ca5c1">
+    <link rel="stylesheet" href="/assets/css/folio.css?v=8944f40f">
+    <script defer src="/assets/js/shared.js?v=d69e8b9d"></script>
+    <script defer src="/assets/js/home/main.js?v=b0b209d9"></script>
+    <script defer src="/assets/js/home/luma.js?v=24651556"></script>
+    <script defer src="/assets/js/home/anatomy.js?v=d2f70be5"></script>
+    <script defer src="/assets/js/home/flight.js?v=185f7d07"></script>
+    <script defer src="/assets/js/home/gallery.js?v=aadbb365"></script>
+    <script defer src="/assets/js/home/folio-art.js?v=3a2bcdbd"></script>
+    <script defer src="/assets/js/home/folio-play.js?v=4f0a65fe"></script>
+    <script defer src="/assets/js/home/folio-extra.js?v=0c0a37b1"></script>
+    <script defer src="/assets/js/home/folio.js?v=86f0a706"></script>
+    <noscript>
+  <style>
+    .player,.settings,.plates,.folio .browse,.folio .position,#medium,.tag-filters,.copy-citation-btn,.blueprint{display:none!important}
+    .stage,.term:is(button){pointer-events:none}
+    .studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));max-width:none}
+    .studies .cap{border-top:1px solid var(--line)}
+    .sectionHead .more{margin-left:auto}
+  </style>
+</noscript>
+  </head>
+<body id="top">
+<a class="skip-link" href="#content"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="out" viewBox="0 0 18 18"><path d="M3 15 15 3M4 3h11v11"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M4.2 10a8.1 8.1 0 1 1 .8 6M4 4v6h6"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="M6 7 1 12l5 5M18 7l5 5-5 5M14 4l-4 16"/></symbol>
+</defs></svg>
+<header class="mast wrap">
+<a class="brand" href="#top" aria-label="Victor Shea-Jay Huang">
+  <img src="/assets/img/victor.webp" alt="Victor's portrait" width="43" height="43">
+  <svg viewBox="0 0 119 58" class="sign" aria-hidden="true">
+    <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2.05" transform="rotate(-6,60,30)">
+      <path pathLength="1" d="M4 23C13 2 18 3 18 16C18 30 12 49 15 48C17 47 37 9 50 5C57 3 45 17 39 19"/>
+      <path pathLength="1" d="M37 25C30 35 29 42 34 39C39 36 44 27 45 28C50 23 49 31 53 27C45 18 33 46 46 39Q53 36 63 22L75 7C67 13 49 44 60 39Q66 36 71 30C74 26 67 36 69 39C72 43 82 31 76 28Q73 28 75 32Q78 37 89 27L84 39C100 14 92 35 113 23"/>
+      <path pathLength="1" stroke-width="1.9" d="M40 22Q61 16 99 16M41 14l2-2M24 50Q58 41 104 42"/>
+    </g>
+  </svg>
+</a>
+<nav class="navigation" aria-label="Navigation">
+  <a href="#work"><span class="en">Index</span><span class="zh">图录</span></a>
+  <a href="/blog/"><span class="en">Blog</span><span class="zh">博客</span></a>
+  <div class="settings">
+    <button id="lang" type="button" aria-label="切换为中文"><span class="en">中</span><span class="zh">EN</span></button>
+    <button id="tone" type="button" aria-pressed="false" aria-label="Dark mode"><svg class="icon tone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" stroke="none" fill="currentColor"/></svg></button>
+    
+  </div>
+</nav>
+</header>
+<main id="content">
+<section id="intro" aria-labelledby="name">
+<div id="about-me" class="wrap hero">
+  <h1 id="name"><span id="about-heading">Victor <i>Shea-Jay</i> Huang</span></h1>
+  <div class="biography" id="research">
+    <p class="lead en">I’m a PhD student at <a href="https://mmlab.ie.cuhk.edu.hk/" target="_blank" rel="noopener noreferrer">MMLab</a>, <a href="https://www.cuhk.edu.hk/" target="_blank" rel="noopener noreferrer" title="The Chinese University of Hong Kong">CUHK</a>, studying <em>AI agents</em> and <em>Physical AI</em>.</p>
+    <p class="lead zh">我在<a href="https://www.cuhk.edu.hk/" target="_blank" rel="noopener noreferrer">香港中文大学</a> <a href="https://mmlab.ie.cuhk.edu.hk/" target="_blank" rel="noopener noreferrer">MMLab</a> 读博。<br>我研究 <em>AI 智能体</em>和 <em>Physical AI</em>。</p>
+    <div id="research-heading">
+      <p class="topics en">I work on <span class="pair">agent data and training,</span> <span class="pair"><button class="term" data-do="ascii">visual coding</button>,</span> <span class="pair"><button class="term" data-do="cursor">computer-use agents</button>,</span> and <span class="pair"><a class="term" href="#robot">robot-use agents</a>.</span></p>
+      <p class="topics zh">我关注智能体的数据与训练、<span class="pair"><button class="term" data-do="ascii">Visual Coding</button>、</span><button class="term" data-do="cursor">Computer Use Agent</button> 和 <span class="pair"><a class="term" href="#robot">Robot Use Agent</a>。</span></p>
+    </div>
+  </div>
+  <nav class="socials" aria-label="Profile links">
+<a href="https://scholar.google.com/citations?hl=zh-CN&amp;user=pL5W9z4AAAAJ" target="_blank" rel="noopener noreferrer" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l4 2.18v6L12 21l7-3.82v-6L23 9 12 3zm0 2.27L18.82 9 12 12.73 5.18 9 12 5.27zM7 12.4l5 2.73 5-2.73v3.52L12 18.65l-5-2.73V12.4z"/></svg><span>Scholar</span></a>
+<a href="https://github.com/JeixHuang" target="_blank" rel="noopener noreferrer" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg><span>GitHub</span></a>
+<a href="https://www.linkedin.com/in/%E5%B8%8C%E6%9D%B0-%E9%BB%84-53a491322/" target="_blank" rel="noopener noreferrer" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg><span>LinkedIn</span></a>
+<a href="https://x.com/VictorSJHuang" target="_blank" rel="noopener noreferrer" title="X / Twitter"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>X</span></a>
+<a href="mailto:jeix782@gmail.com" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><span class="en">Email</span><span class="zh">邮箱</span></span></a>
+  </nav>
+  <div class="scene" aria-label="From cursor to butterfly">
+    <button type="button" class="stage" id="stage" aria-label="Fly a blue butterfly to the fingertip. Click to replay or drag to guide it.">
+      <span class="rig">
+        <img src="/assets/img/hand.webp" class="hand" alt="" width="1536" height="1024" fetchpriority="high">
+        <span class="blueprint">
+          <canvas id="anatomy" width="1920" height="1280" aria-hidden="true"></canvas>
+          <canvas id="caliper" width="720" height="545" aria-hidden="true"></canvas>
+        </span>
+        <canvas aria-hidden="true" id="asciiHand" width="1920" height="1280"></canvas>
+      </span>
+      <canvas aria-hidden="true" id="trace"></canvas>
+      <canvas aria-hidden="true" id="sky"></canvas>
+    </button>
+  </div>
+  <div class="player">
+    <button id="replay" aria-label="Replay flight"><svg class="icon"><use href="#again"/></svg><span class="en">Replay</span><span class="zh">重播</span></button>
+    <button id="ascii" aria-pressed="false"><svg class="icon"><use href="#code"/></svg>ASCII</button>
+    <button id="motion" aria-pressed="false" aria-label="Pause motion"><svg class="icon" viewBox="0 0 24 24"><path class="stop" stroke-width="3" d="M8 5v14M16 5v14"/><path class="play" d="M6 4v16l13-8z" fill="currentColor"/></svg></button>
+  </div>
+</div>
+</section>
+<section class="wrap folio" id="work" aria-labelledby="work-heading">
+  <div class="guide" id="selected-projects">
+    <div class="index-tools" id="projects-heading">
+      <h2 id="work-heading">
+        <svg class="leaves" viewBox="0 0 41 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M20 29Q13 25 2 26V9Q12 8 20 14Q28 8 39 9V26Q27 25 20 29Z"/>
+          <path d="M20 29V14M2 22Q12 21 20 29Q28 21 39 22"/>
+          <path fill="var(--paper)" d="M20 29Q16 21 6 18V4Q14 6 20 14Q26 6 35 4V18Q25 21 20 29Z"/>
+          <path d="M20 29V14M20 29Q19 20 13 14V2Q18 7 20 14Q22 7 27 2V14Q21 20 20 29Z" fill="var(--paper)"/>
+          <path d="M20 29V14"/>
+        </svg>
+        <canvas id="agentMark" aria-hidden="true" width="160" height="132"></canvas>
+        <span class="en">Index</span><span class="zh">图录</span>
+      </h2>
+      <button type="button" aria-pressed="false" id="medium">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.7 21.4 7v10L12 22.3 2.6 17V7ZM2.6 7 12 12.4 21.4 7M12 12.4v9.9"/><path class="hiddenLines" stroke-dasharray="2 3" d="M12 2v10m0 0 9 5m-9-5-9 5"/></svg>
+  <span class="en">3D view</span><span class="zh">立体</span>
+</button>
+    </div>
+    <div class="browse">
+      <nav id="types" aria-label="Filter by type"></nav>
+      <label class="folio-topics"><select aria-label="Filter by topic" id="topics"></select></label>
+    </div>
+    <div class="position">
+      <span id="range" role="status" aria-atomic="true"></span>
+      <nav id="turn" aria-label="Turn page"></nav>
+    </div>
+  </div>
+  <section id="works" tabindex="-1" aria-label="Works">
+    <div id="studies" class="studies">
+<article id="robot" data-project="awesome-robot-use-agent">
+  <div class="cap">
+    <h3><a href="https://kairunwen.github.io/Awesome-Robot-Use-Agent/" target="_blank" rel="noopener noreferrer">Awesome Robot Use Agent</a></h3>
+    <p class="en">How do agents use robots as tools? A collection of papers, code &amp; demos.</p>
+    <p class="zh">智能体如何把机器人当作工具？这里收集了相关论文、代码和演示。</p>
+    <div class="ext"><a href="https://kairunwen.github.io/Awesome-Robot-Use-Agent/" target="_blank" rel="noopener noreferrer"><span class="en">Explore collection</span><span class="zh">查看合集</span></a><a href="https://github.com/kairunwen/Awesome-Robot-Use-Agent" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+  </div>
+</article>
+
+<article id="swe" data-project="swe-shift">
+  <div class="cap">
+    <h3><a href="https://arxiv.org/abs/2610.32196" target="_blank" rel="noopener noreferrer">SWE-Shift: Evaluating Coding Agents in Evolving Workspaces</a></h3>
+    <p class="en">Mid-task changes lowered success rates for all 17 coding agents.</p>
+    <p class="zh">工作区在任务中途发生变化时，受测的 17 个编程智能体成功率均下降。</p>
+    <div class="ext"><a href="https://arxiv.org/abs/2610.32196" target="_blank" rel="noopener noreferrer"><span class="en">Paper</span><span class="zh">论文</span></a><a href="https://github.com/JeixHuang/SWE-Shift" target="_blank" rel="noopener noreferrer"><span class="en">Code</span><span class="zh">代码</span></a><a href="/assets/videos/swe-shift.mp4" target="_blank" rel="noopener noreferrer"><span class="en">Video</span><span class="zh">视频</span></a><a href="https://arxiv.org/html/2610.32196v1#S4.T2" target="_blank" rel="noopener noreferrer"><span class="en">Results</span><span class="zh">实验结果</span></a></div>
+  </div>
+</article>
+
+<article id="mindrl" data-project="mindrl">
+  <div class="cap">
+    <h3><a href="https://openreview.net/forum?id=gbYg6VGblU" target="_blank" rel="noopener noreferrer">Reward Is Not a Universal Interface for Generative Reinforcement Learning</a><i class="series">NeurIPS 2026</i></h3>
+    <div id="methodDetail" aria-live="polite" aria-atomic="true">
+      <p class="en">MindRL turns one reward into distinct updates for different policies.</p>
+      <p class="zh">同一个奖励，不同的学习方式。MindRL 为各类生成策略选择并调节更新方法。</p>
+    </div>
+    <div class="ext">
+      <a href="https://openreview.net/forum?id=gbYg6VGblU" target="_blank" rel="noopener noreferrer">OpenReview</a>
+      <a href="/assets/projects/mindrl-poster.png" id="viewPoster" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog"><span class="en">Poster</span><span class="zh">海报</span></a>
+    </div>
+  </div>
+</article>
+
+<article id="dial" data-project="mind-omni">
+  <div class="cap">
+    <h3><a href="https://arxiv.org/abs/2605.12625" target="_blank" rel="noopener noreferrer">Driving Intents Amplify Planning-Oriented Reinforcement Learning</a><i class="series">Mind-Omni</i></h3>
+    <p class="en">At the same junction, different driving intentions lead to different plans.</p>
+    <p class="zh">同一个路口，驾驶意图不同，规划器也应能给出不同的路线。</p>
+    <div class="ext"><a href="https://arxiv.org/abs/2605.12625" target="_blank" rel="noopener noreferrer"><span class="en">Paper</span><span class="zh">论文</span></a><a href="https://mind-omni.github.io/" target="_blank" rel="noopener noreferrer"><span class="en">Project</span><span class="zh">项目</span></a></div>
+  </div>
+</article>
+
+    </div>
+  </section>
+  <div class="folio-footer">
+    <nav id="pages" aria-label="Pages"></nav>
+    <a class="more" href="/projects/"><span class="en">All projects</span><span class="zh">所有项目</span> <svg class="icon"><use href="#out"/></svg></a>
+  </div>
+  <script id="folio-data" type="application/json">{"news":[{"month":"2026-10","html_en":"Released \u003cstrong>SWE-Shift\u003c/strong>","html_zh":"发布 \u003cstrong>SWE-Shift\u003c/strong>","references":[{"url":"https://arxiv.org/abs/2610.32196","title":"SWE-Shift: Evaluating Coding Agents in Evolving Workspaces"},{"url":"https://github.com/JeixHuang/SWE-Shift","title":"Benchmark code","title_zh":"评测代码"}]},{"month":"2026-09","html_en":"\u003cu>1 paper\u003c/u> accepted at \u003cstrong>NeurIPS 2026\u003c/strong>","html_zh":"\u003cstrong>NeurIPS 2026\u003c/strong> 录用 \u003cu>1 篇论文\u003c/u>","references":[{"url":"https://openreview.net/forum?id=gbYg6VGblU","title":"Reward Is Not a Universal Interface for Generative Reinforcement Learning"}]},{"month":"2026-05","html_en":"Released \u003cstrong>Mind-Omni\u003c/strong> and \u003cstrong>DIAL\u003c/strong>","html_zh":"发布 \u003cstrong>Mind-Omni\u003c/strong> 与 \u003cstrong>DIAL\u003c/strong>","references":[{"url":"https://arxiv.org/abs/2605.12625","title":"Driving Intents Amplify Planning-Oriented Reinforcement Learning"},{"url":"https://mind-omni.github.io/","title":"Mind-Omni project","title_zh":"Mind-Omni 项目主页"}]},{"month":"2026-03","html_en":"\u003cu>1 paper\u003c/u> published in \u003cstrong>AAAI 2026\u003c/strong>","html_zh":"\u003cstrong>AAAI 2026\u003c/strong> 论文集刊登 \u003cu>1 篇论文\u003c/u>","references":[{"url":"https://ojs.aaai.org/index.php/AAAI/article/view/37006","title":"TIDE: Temporal-Aware Sparse Autoencoders for Interpretable Diffusion Transformers in Image Generation"}]},{"month":"2025-07","html_en":"\u003cu>1 paper\u003c/u> presented at the \u003cstrong>ICML 2025\u003c/strong> New in ML workshop","html_zh":"在 \u003cstrong>ICML 2025\u003c/strong> New in ML 研讨会展示 \u003cu>1 篇论文\u003c/u>","references":[{"url":"https://icml.cc/virtual/2025/50654","title":"BlackDAN: A Black-Box Multi-Objective Approach for Effective and Contextual Jailbreaking of Large Language Models"}]},{"month":"2025-04","html_en":"\u003cu>1 paper\u003c/u> published in \u003cstrong>AAAI 2025\u003c/strong>","html_zh":"\u003cstrong>AAAI 2025\u003c/strong> 论文集刊登 \u003cu>1 篇论文\u003c/u>","references":[{"url":"https://ojs.aaai.org/index.php/AAAI/article/view/32396","title":"Medical MLLM Is Vulnerable: Cross-Modality Jailbreak and Mismatched Attacks on Medical Multimodal Large Language Models"}]}],"projects":[{"slug":"awesome-robot-use-agent","title":"Awesome Robot Use Agent","date":"","featured":true,"image":"/assets/projects/awesome-robot-use-agent-overview.png","image_width":1672,"image_height":941,"image_alt":"Awesome Robot Use Agent overview connecting AI agents, robot interfaces, and physical embodiments through tool calls and execution feedback","summary_en":"A curated collection of papers, tools, benchmarks, and demos on AI agents that use robots to act in the physical world.","summary_zh":"面向 Robot-Use Agent 的精选论文、工具、评测基准与演示，关注 AI 智能体如何调用机器人完成物理世界任务。","primary_url":"https://github.com/kairunwen/Awesome-Robot-Use-Agent","tags":["Robot Use","Embodied AI","Resources"],"links":[{"label_en":"GitHub","label_zh":"GitHub","url":"https://github.com/kairunwen/Awesome-Robot-Use-Agent"},{"label_en":"Website","label_zh":"网站","url":"https://kairunwen.github.io/Awesome-Robot-Use-Agent/"}],"home":{"id":"robot","en":"How do agents use robots as tools? A collection of papers, code & demos.","zh":"智能体如何把机器人当作工具？这里收集了相关论文、代码和演示。"}},{"slug":"swe-shift","title":"SWE-Shift","date":"2026-10-23","featured":true,"image":"/assets/projects/swe-shift-video-poster.jpg","image_width":1280,"image_height":720,"image_alt":"SWE-Shift video overview of coding agents in evolving workspaces","video_url":"/assets/videos/swe-shift.mp4","video_label":"SWE-Shift: two-minute research overview","summary_en":"A benchmark for coding agents in evolving workspaces, pairing unchanged and changed continuations from the same saved state across 120 scenarios, 12 change families, and nine intervention positions.","summary_zh":"面向持续变化工作环境的 Coding Agent 评测。从同一保存状态出发，对比保持原样与引入变化后的执行，覆盖 120 个场景、12 类变化及 9 个干预位置。","primary_url":"https://arxiv.org/abs/2610.32196","tags":["Coding Agents","Evaluation","Adaptation"],"links":[{"label_en":"arXiv","label_zh":"论文","url":"https://arxiv.org/abs/2610.32196"},{"label_en":"PDF","label_zh":"PDF","url":"https://arxiv.org/pdf/2610.32196"},{"label_en":"Code","label_zh":"代码","url":"https://github.com/JeixHuang/SWE-Shift"},{"label_en":"Results","label_zh":"实验结果","url":"https://arxiv.org/html/2610.32196v1#S4.T2"}],"home":{"id":"swe","en":"Mid-task changes lowered success rates for all 17 coding agents.","zh":"工作区在任务中途发生变化时，受测的 17 个编程智能体成功率均下降。"}},{"slug":"mindrl","title":"MindRL","date":"2026-09","featured":true,"image":"/assets/projects/mindrl-poster.png","image_width":1800,"image_height":1080,"image_alt":"MindRL research poster on reward interfaces for generative reinforcement learning","summary_en":"MindRL adapts how a shared reward updates autoregressive, parallel and continuous-flow policies.","summary_zh":"MindRL 根据策略的生成方式调整学习方法，让同一个奖励信号适用于自回归、并行和连续流策略。","primary_url":"https://openreview.net/forum?id=gbYg6VGblU","tags":["Reinforcement Learning","Generative Models","NeurIPS 2026"],"links":[{"label_en":"OpenReview","label_zh":"OpenReview","url":"https://openreview.net/forum?id=gbYg6VGblU"},{"label_en":"Poster","label_zh":"海报","url":"/assets/projects/mindrl-poster.png"}],"home":{"id":"mindrl","en":"MindRL turns one reward into distinct updates for different policies.","zh":"同一个奖励，不同的学习方式。MindRL 为各类生成策略选择并调节更新方法。"}},{"slug":"mind-omni","title":"Mind-Omni","date":"2026-05-12","featured":true,"image":"/assets/projects/mind-omni-overview.png","image_width":2834,"image_height":986,"image_alt":"Mind-Omni overview connecting MindLabel, MindVLA-U1, Streaming Intent, DIAL, MindSim, and AnyScene","summary_en":"A Physical AI project series spanning streaming VLA, intent-conditioned planning, world simulation, and data engines.","summary_zh":"覆盖 streaming VLA、意图条件规划、世界模拟与数据引擎的 Physical AI 项目系列。","primary_url":"https://mind-omni.github.io/","tags":["Physical AI","VLA","World Model"],"links":[{"label_en":"Project","label_zh":"项目","url":"https://mind-omni.github.io/"},{"label_en":"DIAL","label_zh":"DIAL 论文","url":"https://arxiv.org/abs/2605.12625"}],"home":{"id":"dial","en":"At the same junction, different driving intentions lead to different plans.","zh":"同一个路口，驾驶意图不同，规划器也应能给出不同的路线。"}},{"slug":"lumina-mgpt-2-0","title":"Lumina-mGPT 2.0","date":"2025-04-03","featured":false,"image":"/assets/projects/lumina-mgpt-2-architecture.png","image_width":2990,"image_height":1296,"image_alt":"Lumina-mGPT 2.0 decoder-only architecture for text and reference-image conditioned generation","summary_en":"An open autoregressive model for image generation, editing, and visual prediction.","summary_zh":"面向图像生成、编辑与视觉预测的开放自回归模型。","primary_url":"https://github.com/Alpha-VLLM/Lumina-mGPT-2.0","tags":["Multimodal","Generation","LLM"],"links":[{"label_en":"Code","label_zh":"代码","url":"https://github.com/Alpha-VLLM/Lumina-mGPT-2.0"}]},{"slug":"awesome-vision-to-music","title":"Awesome Vision-to-Music","date":"2025-03-24","featured":false,"image":"/assets/files/V2M.png","image_width":1606,"image_height":587,"image_alt":"Vision-to-music overview of datasets, generation methods, evaluation, and challenges","summary_en":"A curated map of datasets, methods, and evaluation resources for vision-to-music generation.","summary_zh":"面向 Vision-to-Music Generation 的数据集、方法与评测资源索引。","primary_url":"https://github.com/wzk1015/Awesome-Vision-to-Music-Generation","tags":["Multimodal","Music","Generation"],"links":[{"label_en":"Code","label_zh":"代码","url":"https://github.com/wzk1015/Awesome-Vision-to-Music-Generation"}]},{"slug":"aisafetylab","title":"AISafetyLab","date":"2024-10-25","featured":false,"image":"/assets/files/aisafetylab.png","image_width":1816,"image_height":964,"image_alt":"AISafetyLab framework connecting model attacks, defenses, and safety evaluation","summary_en":"A framework for evaluating attacks, defenses, and safety risks across large language models.","summary_zh":"面向大语言模型攻击、防御与安全风险评测的一体化框架。","primary_url":"https://github.com/thu-coai/AISafetyLab","tags":["LLM","Safety","Evaluation"],"links":[{"label_en":"Code","label_zh":"代码","url":"https://github.com/thu-coai/AISafetyLab"}]}],"posts":[{"slug":"why-the-blog","permalink":"/blog/why-the-blog/","title":"Why the blog","title_zh":"","summary":"A place for open questions, experiments, and the details that never make it into a paper.","summary_zh":"有些问题得写下来才能想清楚。这里记录研究中的疑问、开源实验，以及论文里写不下的实现细节。","date_en":"Jan 29, 2026","date_zh":"2026 年 1 月 29 日","reading_minutes":1,"cover_url":"/blog/why-the-blog/book.png","date":"2026-01-29"}]}</script>
+</section>
+</main>
+<footer class="wrap"><a class="mail" href="mailto:jeix782@gmail.com">jeix782@gmail.com <svg class="icon"><use href="#out"/></svg></a><a class="more" href="#top"><span class="en">Back to top</span><span class="zh">回到顶部</span><svg class="icon"><use href="#up"/></svg></a></footer>
+<dialog id="posterDialog" aria-labelledby="posterTitle">
+  <div class="posterActions">
+    <span id="posterTitle">MindRL · NeurIPS 2026</span>
+    <button type="button" id="zoomPoster" aria-pressed="false"><span class="en">Zoom in</span><span class="zh">放大</span></button>
+    <button type="button" id="posterClose" aria-label="Close poster" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+  <div class="sheet"><img loading="lazy" src="/assets/projects/mindrl-poster.png" alt="MindRL, NeurIPS 2026. Reward Is Not a Universal Interface for Generative Reinforcement Learning." width="1800" height="1080"></div>
+</dialog>
+</body>
+</html>
